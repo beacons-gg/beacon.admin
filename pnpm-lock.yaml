@@ -36,14 +36,14 @@ importers:
   .:
     devDependencies:
       '@beaconsgg/eslint-config':
-        specifier: ^1.1.0
-        version: 1.1.2(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+        specifier: ^1.5.0
+        version: 1.5.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       '@beaconsgg/prettier-config':
-        specifier: ^1.1.0
-        version: 1.1.2
+        specifier: ^1.5.0
+        version: 1.5.0
       '@beaconsgg/vitest-config':
-        specifier: ^1.1.0
-        version: 1.1.2(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
+        specifier: ^1.5.0
+        version: 1.5.0(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
       eslint:
         specifier: 'catalog:'
         version: 9.39.5(jiti@2.7.0)
@@ -63,17 +63,17 @@ importers:
         specifier: workspace:*
         version: link:../../packages/admin/plugin
       '@beaconsgg/client-sdk':
-        specifier: ^1.1.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/geo':
-        specifier: ^1.1.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/identity':
-        specifier: ^1.1.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/protocol-types':
-        specifier: ^1.1.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -107,16 +107,19 @@ importers:
       tailwind-merge:
         specifier: ^3.6.0
         version: 3.7.0
+      ulid:
+        specifier: ^2.4.0
+        version: 2.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@beaconsgg/tsconfig':
-        specifier: ^1.1.0
-        version: 1.1.2
+        specifier: ^1.5.0
+        version: 1.5.0
       '@beaconsgg/vitest-config':
-        specifier: ^1.1.0
-        version: 1.1.2(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
+        specifier: ^1.5.0
+        version: 1.5.0(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
       '@tailwindcss/postcss':
         specifier: ^4.0.0
         version: 4.3.3
@@ -163,20 +166,20 @@ importers:
   packages/admin/plugin:
     devDependencies:
       '@beaconsgg/client-sdk':
-        specifier: ^1.0.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/identity':
-        specifier: ^1.0.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/protocol-types':
-        specifier: ^1.0.0
-        version: 1.1.2(zod@4.6.7)
+        specifier: ^1.5.0
+        version: 1.5.0(zod@4.6.7)
       '@beaconsgg/tsconfig':
-        specifier: ^1.0.0
-        version: 1.1.2
+        specifier: ^1.5.0
+        version: 1.5.0
       '@beaconsgg/vitest-config':
-        specifier: ^1.0.0
-        version: 1.1.2(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
+        specifier: ^1.5.0
+        version: 1.5.0(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
       '@types/react':
         specifier: ^19.0.0
         version: 19.3.0
@@ -240,46 +243,46 @@ packages:
   '@bcoe/v8-coverage@0.2.3':
     resolution: {integrity: sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==}
 
-  '@beaconsgg/client-sdk@1.1.2':
-    resolution: {integrity: sha512-5i0uG+ayTKWARpKg3F8P2ybLu6ZNnH7MuX5TmY3NTIJR++0APfYGIx2UtcD1nsbnbcJeQs50ABb9giUu0XRNDw==}
+  '@beaconsgg/client-sdk@1.5.0':
+    resolution: {integrity: sha512-Tu8J8fX7KJ4olLuK6bIzBp7BbPcdV00Ue3cGvDWbE6rrDg4tIPLG6ossWFK4vYlEhRTYIFwpu9SG9bGXoqeOjw==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/eslint-config@1.1.2':
-    resolution: {integrity: sha512-pAOvLORVev5l2iQKQaZ/TUeZl1/YkXAFJaLnsvH/16QEGo+reBWznEUx1H5dA7FKrcZD9u6BcnaRRm9LPhWxAg==}
+  '@beaconsgg/eslint-config@1.5.0':
+    resolution: {integrity: sha512-RUfV0f9QlWpaurCkANdLkirGyUMUUfmIt2IcZIzEOZBev56aMlCACcEBqADrtYEsK9XLRkkNwCjJzgf6ykv19g==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
       eslint: ^9.18.0
       typescript: ^5.7.3
 
-  '@beaconsgg/geo@1.1.2':
-    resolution: {integrity: sha512-nrrO83qhVQ4xoxjfV2bE0CnYHJQAMvzqTkBzUrJX5SyNFAVxYhALpEff2MU6LOYgjZwp16TkTYFwRPKx0JFFqg==}
+  '@beaconsgg/geo@1.5.0':
+    resolution: {integrity: sha512-H6F2TbZvHYfc6pDNVb+nZYNf027/LI4gGruT4jE/2zVLHa/iV+qZRRmdVc0lLxLXiHqp1k2Tl5gou/UeIyBwWA==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/identity@1.1.2':
-    resolution: {integrity: sha512-Z5NIu+ofidlIwx8EfiScm1m7qJ0h5XTVJjAwwswGaYzBq6eUVJQXYpPJUrK8jiiRdJrqNrEu6jXrL27yxXQt2Q==}
+  '@beaconsgg/identity@1.5.0':
+    resolution: {integrity: sha512-O1JMj+6MSq3wdRjfSKjvU7A7PjXFgDHfzkH5hpmmLiVRUrB1/S0wE1HCpoKnMPmgTkrJEXhLRAljZoBxlrgkWg==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/prettier-config@1.1.2':
-    resolution: {integrity: sha512-3ozQbl8oy0nv758ejhFICRD3Icrg3f6bdJkkK1zwyUoNOTi5qXJ/xp2SdqVKoA5Kkj7qmLwGIT/3pks5JmEb3w==}
+  '@beaconsgg/prettier-config@1.5.0':
+    resolution: {integrity: sha512-ER8JHif1jM1ctkslG10VZGeZ0HTC6Drdz6zR2IU++vpvjeJaccTI9cxULdVFU95K/v4DSXZ0+adpgYRQlDOQEg==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/protocol-types@1.1.2':
-    resolution: {integrity: sha512-9H0BJ6Lv7iqNFZDXXmJbedmrxNZzm2Z3o22nwjYNDzDSvyiXeGJ5DISm+uAWc2ln4j7yN2wuksKXyZYic8QQkQ==}
+  '@beaconsgg/protocol-types@1.5.0':
+    resolution: {integrity: sha512-2hMJZ30gagWrAJWlsz5dVrHOtvCt/4EmNz0mcDsoTmuxm378ZXQ7HyGISsX5bbkd2+iS4ndtW+Drrst8MWEJQA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^4.6.7
 
-  '@beaconsgg/scout-interp@1.1.2':
-    resolution: {integrity: sha512-anSeI4z0hT92eImc2fxs4edjdgOazJLyQN1WvuSiL7+cy2uo9mRsjwIL0ootSXjL3AVqPQ8KwCBG4mDHb16T3g==}
+  '@beaconsgg/scout-interp@1.5.0':
+    resolution: {integrity: sha512-O9wLXd/SMKxhpIk7BhVLE9r8sH0EsgEqmWlWjWC62Yr/lzarcVZ1EpNx+aqq5XwZcLtRIZ2y+8X1/m26BvyiSA==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/tsconfig@1.1.2':
-    resolution: {integrity: sha512-R7h9JOSsybTxv/DLh7opdGubsM1pbMIluj2TPv+h3fgYUldcIYutd/GXy4wYauFvr2o6dMFYvn2xF+raAqh5ug==}
+  '@beaconsgg/tsconfig@1.5.0':
+    resolution: {integrity: sha512-kzIt/ypSha3h7VesvKhR6hgBL+uiDJWaG/BXfZeP2BeFZO55SpgWg6Evlm85meiBeGwvfZknW67ZAC4ZORuUVQ==}
     engines: {node: '>=22'}
 
-  '@beaconsgg/vitest-config@1.1.2':
-    resolution: {integrity: sha512-NM1Ugy++c3Qf2jU+1X4TvQOdCRdXA6wgA0JmJRN/9pkg8njnvAMybZq4OK9IX40H+sEQo0fcc7nPtaY9IX+z4w==}
+  '@beaconsgg/vitest-config@1.5.0':
+    resolution: {integrity: sha512-NHoAED6muDRQHgfpE50II2W4KHvv/wL7MMYQFS+ZKWamzClDm9y8Ul+WmdeHPOaC0zTV4AT2KLUTdtnf90Sa5g==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -3176,17 +3179,17 @@ snapshots:
 
   '@bcoe/v8-coverage@0.2.3': {}
 
-  '@beaconsgg/client-sdk@1.1.2(zod@4.6.7)':
+  '@beaconsgg/client-sdk@1.5.0(zod@4.6.7)':
     dependencies:
-      '@beaconsgg/geo': 1.1.2(zod@4.6.7)
-      '@beaconsgg/identity': 1.1.2(zod@4.6.7)
-      '@beaconsgg/protocol-types': 1.1.2(zod@4.6.7)
-      '@beaconsgg/scout-interp': 1.1.2(zod@4.6.7)
+      '@beaconsgg/geo': 1.5.0(zod@4.6.7)
+      '@beaconsgg/identity': 1.5.0(zod@4.6.7)
+      '@beaconsgg/protocol-types': 1.5.0(zod@4.6.7)
+      '@beaconsgg/scout-interp': 1.5.0(zod@4.6.7)
       ulid: 2.4.0
     transitivePeerDependencies:
       - zod
 
-  '@beaconsgg/eslint-config@1.1.2(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)':
+  '@beaconsgg/eslint-config@1.5.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
       '@eslint/js': 9.39.5
       eslint: 9.39.5(jiti@2.7.0)
@@ -3197,16 +3200,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@beaconsgg/geo@1.1.2(zod@4.6.7)':
+  '@beaconsgg/geo@1.5.0(zod@4.6.7)':
     dependencies:
-      '@beaconsgg/protocol-types': 1.1.2(zod@4.6.7)
+      '@beaconsgg/protocol-types': 1.5.0(zod@4.6.7)
       ngeohash: 0.6.4
     transitivePeerDependencies:
       - zod
 
-  '@beaconsgg/identity@1.1.2(zod@4.6.7)':
+  '@beaconsgg/identity@1.5.0(zod@4.6.7)':
     dependencies:
-      '@beaconsgg/protocol-types': 1.1.2(zod@4.6.7)
+      '@beaconsgg/protocol-types': 1.5.0(zod@4.6.7)
       '@noble/ed25519': 2.3.0
       '@noble/hashes': 1.8.0
       '@scure/base': 1.2.6
@@ -3214,22 +3217,22 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@beaconsgg/prettier-config@1.1.2': {}
+  '@beaconsgg/prettier-config@1.5.0': {}
 
-  '@beaconsgg/protocol-types@1.1.2(zod@4.6.7)':
+  '@beaconsgg/protocol-types@1.5.0(zod@4.6.7)':
     dependencies:
       canonicalize: 2.1.0
       zod: 4.6.7
 
-  '@beaconsgg/scout-interp@1.1.2(zod@4.6.7)':
+  '@beaconsgg/scout-interp@1.5.0(zod@4.6.7)':
     dependencies:
-      '@beaconsgg/protocol-types': 1.1.2(zod@4.6.7)
+      '@beaconsgg/protocol-types': 1.5.0(zod@4.6.7)
     transitivePeerDependencies:
       - zod
 
-  '@beaconsgg/tsconfig@1.1.2': {}
+  '@beaconsgg/tsconfig@1.5.0': {}
 
-  '@beaconsgg/vitest-config@1.1.2(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))':
+  '@beaconsgg/vitest-config@1.5.0(@vitest/coverage-v8@2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)))(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))':
     dependencies:
       '@vitest/coverage-v8': 2.1.9(vitest@2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0))
       vitest: 2.1.9(@types/node@22.20.5)(jsdom@25.0.1)(lightningcss@1.32.0)

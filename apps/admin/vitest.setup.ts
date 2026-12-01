@@ -16,12 +16,14 @@ afterEach(cleanup);
  * trigger captures the pointer on `pointerdown`, and its content scrolls the active item into view.
  * Each is a gap in jsdom rather than a behaviour worth faking, so each stands in with the smallest
  * thing that lets the component get on with it. Without the first line a `Select` under test throws
- * `target.hasPointerCapture is not a function` before any assertion runs.
+ * `target.hasPointerCapture is not a function` before any assertion runs. A mounted `Switch` measures
+ * its thumb with a `ResizeObserver`, which the news editor's suite needs: without it the editor throws
+ * `ResizeObserver is not defined` on mount.
  *
- * **Exactly the two the suite needs.** `setPointerCapture`, `releasePointerCapture` and
- * `ResizeObserver` were here too and were removed after checking, one at a time, that nothing failed
- * without them: a stub nothing calls is a claim about the environment that no test is holding up.
- * The next one belongs here when a test needs it, and the failure that asks for it is legible.
+ * **Exactly the three the suite needs.** `setPointerCapture` and `releasePointerCapture` were here
+ * too and were removed after checking, one at a time, that nothing failed without them: a stub
+ * nothing calls is a claim about the environment that no test is holding up. The next one belongs
+ * here when a test needs it, and the failure that asks for it is legible.
  *
  * `??=` rather than plain assignment, so the day jsdom implements one, the implementation wins. This
  * is not a licence to assert on anything needing a real box model, such as which way a menu flips
@@ -29,3 +31,8 @@ afterEach(cleanup);
  */
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.scrollIntoView ??= () => {};
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};

@@ -116,7 +116,11 @@ export function getJson<T>(origin: string, path: string): Promise<T> {
   return client.getOrThrow<T>(origin, path);
 }
 
-/** Sign `op(params)` with the operator wallet and POST it — the one shape every admin route takes. */
+/**
+ * Sign `op(params)` with the operator wallet and POST it — the one shape every admin route takes.
+ * A `nonce` (a ULID) signs the envelope with that nonce rather than a new one: a retry after a lost
+ * reply passes the first attempt's, so the server answers with what it already did.
+ */
 export function signedPost<T>(
   origin: string,
   path: string,
@@ -124,8 +128,13 @@ export function signedPost<T>(
   op: string,
   params: Record<string, unknown>,
   via: BeaconClient = client,
+  nonce?: string,
 ): Promise<T> {
-  return via.postSignedOrThrow<T>(origin, path, wallet, { op, params });
+  return via.postSignedOrThrow<T>(origin, path, wallet, {
+    op,
+    params,
+    ...(nonce !== undefined ? { nonce } : {}),
+  });
 }
 
 /** POST a signed capability upload: the media route's `{env, data}` wire shape. */

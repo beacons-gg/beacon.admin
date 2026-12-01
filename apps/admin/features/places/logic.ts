@@ -10,6 +10,7 @@ import {
   type PlaceCategory,
   type PlaceTaxonomy,
 } from "@beaconsgg/protocol-types";
+import { mediaUrl } from "@/features/media";
 
 /**
  * Pure input-parsing for the places UI (unit-tested; the components stay render-only). Both
@@ -43,11 +44,14 @@ export function parseGeohashPrefixes(input: string): { prefixes: string[]; inval
   return { prefixes: [...prefixes], invalid };
 }
 
-/** Resolve a content address `<hash>@host` to its public media URL (scheme-on-read). */
-export function mediaUrl(uri: string): string | undefined {
+/**
+ * Resolve a content address `<hash>@host` to its public media URL (scheme-on-read), on the host the
+ * address names, through the media feature's {@link mediaUrl}.
+ */
+export function mediaUriUrl(uri: string): string | undefined {
   try {
     const { unique, host } = parseGlobalId(uri);
-    return `${originForHost(host)}/media/${unique}`;
+    return mediaUrl(originForHost(host), unique);
   } catch {
     return undefined;
   }
@@ -68,13 +72,13 @@ export interface PlaceImage {
 export function placeImages(media: readonly Media[] | undefined): PlaceImage[] {
   return mediaPairs(media).flatMap((pair) => {
     const primary = pair[0]!;
-    const thumb = mediaUrl(primary.uris[0] ?? "");
+    const thumb = mediaUriUrl(primary.uris[0] ?? "");
     if (!thumb) return [];
     const credit = [primary.credit?.author, primary.credit?.license].filter(Boolean).join(" · ");
     return [
       {
         thumb,
-        full: mediaUrl(pair[1]?.uris[0] ?? "") ?? thumb,
+        full: mediaUriUrl(pair[1]?.uris[0] ?? "") ?? thumb,
         ...(credit ? { credit } : {}),
       },
     ];

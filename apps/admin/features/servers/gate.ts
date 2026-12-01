@@ -37,6 +37,11 @@ export interface GateNeed {
    * otherwise refuse.
    */
   capability?: string | undefined;
+  /**
+   * What the operator can do about a missing {@link capability}, as a sentence of its own: for a
+   * capability that a newer server release brings, the release to move to.
+   */
+  missing?: string | undefined;
 }
 
 /** Everything the rungs read. One shape, so a caller can hand the same object to either gate. */
@@ -124,10 +129,8 @@ export function singleServerGate<S extends GateServer, W>(
     return { ok: false, refusal: notAdminRefusal(ctx.active) };
   }
   if (need.capability !== undefined && !ctx.active.capabilities.includes(need.capability)) {
-    return {
-      ok: false,
-      refusal: `${serverLabel(ctx.active)} does not advertise the ${need.capability} capability.`,
-    };
+    const refusal = `${serverLabel(ctx.active)} does not advertise the ${need.capability} capability.`;
+    return { ok: false, refusal: need.missing ? `${refusal} ${need.missing}` : refusal };
   }
   return { ok: true, server: ctx.active, wallet: ctx.wallet };
 }

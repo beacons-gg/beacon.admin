@@ -101,6 +101,16 @@ describe("singleServerGate", () => {
     });
   });
 
+  it("adds what to do about a missing capability when the surface says", () => {
+    const active = srv({ name: "Northwind" });
+    const missing = "News needs Beacon server 1.4.0 or later.";
+    const gate = singleServerGate({ ...NEED, capability: "news", missing }, ctx({ active }));
+    expect(gate).toEqual({
+      ok: false,
+      refusal: `Northwind does not advertise the news capability. ${missing}`,
+    });
+  });
+
   it("identifies the server in a capability refusal even with a blank descriptor name", () => {
     const active = srv({ name: "" });
     const gate = singleServerGate({ ...NEED, capability: "media" }, ctx({ active }));

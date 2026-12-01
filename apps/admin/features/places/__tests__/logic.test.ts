@@ -1,6 +1,12 @@
 import type { Media } from "@beaconsgg/protocol-types";
 import { describe, expect, it } from "vitest";
-import { categoryLabel, mediaUrl, parseCells, parseGeohashPrefixes, placeImages } from "../logic";
+import {
+  categoryLabel,
+  mediaUriUrl,
+  parseCells,
+  parseGeohashPrefixes,
+  placeImages,
+} from "../logic";
 import { toBase64 } from "../photo";
 
 describe("places input parsing (wire-schema validated)", () => {
@@ -22,12 +28,14 @@ describe("places input parsing (wire-schema validated)", () => {
 });
 
 describe("place media resolution", () => {
-  it("mediaUrl: <hash>@host → the host's media route, scheme-on-read (LAN → http)", () => {
-    expect(mediaUrl("abc123@places.example.com")).toBe("https://places.example.com/media/abc123");
-    expect(mediaUrl("abc123@192.168.10.10:3001")).toBe("http://192.168.10.10:3001/media/abc123");
-    expect(mediaUrl("no-host")).toBeUndefined();
-    expect(mediaUrl("trailing@")).toBeUndefined();
-    expect(mediaUrl("multi@at@host")).toBeUndefined(); // parseGlobalId strictness rides along
+  it("mediaUriUrl: <hash>@host → the host's media route, scheme-on-read (LAN → http)", () => {
+    expect(mediaUriUrl("abc123@places.example.com")).toBe(
+      "https://places.example.com/media/abc123",
+    );
+    expect(mediaUriUrl("abc123@192.168.10.10:3001")).toBe("http://192.168.10.10:3001/media/abc123");
+    expect(mediaUriUrl("no-host")).toBeUndefined();
+    expect(mediaUriUrl("trailing@")).toBeUndefined();
+    expect(mediaUriUrl("multi@at@host")).toBeUndefined(); // parseGlobalId strictness rides along
   });
 
   it("placeImages: pairs thumb+full by index, folds the credit, skips non-images", () => {

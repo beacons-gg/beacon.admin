@@ -46,6 +46,7 @@ import {
 } from "@/features/servers";
 import { removeMedia, reviewMedia } from "./api";
 import { runBulk } from "./bulk";
+import { mediaUrl } from "./url";
 import { useProfile } from "./useProfile";
 import { useMediaList, type MediaFilters, type MediaSort } from "./useMediaList";
 
@@ -377,7 +378,7 @@ export function OwnerLabel({
  */
 function Thumb({ origin, item }: { origin: string; item: MediaListItem }) {
   const [failed, setFailed] = useState(false);
-  const src = `${origin}/media/${item.hash}`;
+  const src = mediaUrl(origin, item.hash);
   const isImage = item.type.startsWith("image/");
   if (isImage && !failed)
     return (
@@ -392,6 +393,7 @@ function Thumb({ origin, item }: { origin: string; item: MediaListItem }) {
             <img
               src={src}
               alt=""
+              loading="lazy"
               onError={() => setFailed(true)}
               className="h-full w-full object-cover"
             />
