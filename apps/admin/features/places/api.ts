@@ -36,7 +36,7 @@ import { sha256Base64url } from "@beaconsgg/identity";
 import { z } from "zod";
 import { client, getJson, parseOrThrow, signedPost, signedUpload } from "@/lib/api";
 import { withSession } from "@/lib/session";
-import { preparePlacePhoto, toBase64, type PreparedVariant } from "./photo";
+import { prepareFullPhoto, preparePlacePhoto, toBase64, type PreparedVariant } from "./photo";
 
 /**
  * Typed wrappers over the server's places routes (the server's places spec, beacon.server
@@ -335,6 +335,29 @@ export function editPlace(
 const uploadResponse = z.object({ ok: z.literal(true), id: z.string().min(1) });
 
 /**
+ * Content-address one prepared variant (sha256) and `media.put` it. Returns the hash and the id the
+ * server answered with.
+ */
+async function putVariant(
+  origin: string,
+  wallet: Wallet,
+  variant: PreparedVariant,
+  via: BeaconClient,
+): Promise<{ hash: string; id: string }> {
+  const hash = sha256Base64url(variant.bytes);
+  const res = await signedUpload(
+    origin,
+    "/media",
+    wallet,
+    "media.put",
+    { hash, type: variant.type, size: variant.bytes.length },
+    toBase64(variant.bytes),
+    via,
+  );
+  return { hash, id: uploadResponse.parse(res).id };
+}
+
+/**
  * Upload one picked photo as the place-media thumb+full pair (media capability required): resize
  * + re-encode in the browser, content-address each variant (sha256), `media.put` both, and return
  * the two `Media` entries in the pairing order every consumer relies on — [thumb, full].
@@ -348,19 +371,24 @@ export async function uploadPlacePhoto(
 ): Promise<Media[]> {
   const { thumb, full } = await preparePlacePhoto(file);
   const put = async (variant: PreparedVariant, role: "thumb" | "full"): Promise<Media> => {
-    const hash = sha256Base64url(variant.bytes);
-    const res = await signedUpload(
-      origin,
-      "/media",
-      wallet,
-      "media.put",
-      { hash, type: variant.type, size: variant.bytes.length },
-      toBase64(variant.bytes),
-      via,
-    );
-    return { type: "image", role, hash, uris: [uploadResponse.parse(res).id] };
+    const { hash, id } = await putVariant(origin, wallet, variant, via);
+    return { type: "image", role, hash, uris: [id] };
   };
   return [await put(thumb, "thumb"), await put(full, "full")];
+}
+
+/**
+ * Upload one picked photo at the full size alone, through the same resize and `media.put` as
+ * {@link uploadPlacePhoto}, and return its media hash. For an image shown at reading size that needs
+ * no thumbnail, such as a news post's.
+ */
+export async function uploadFullPhoto(
+  origin: string,
+  wallet: Wallet,
+  file: File,
+  via: BeaconClient = client,
+): Promise<string> {
+  return (await putVariant(origin, wallet, await prepareFullPhoto(file), via)).hash;
 }
 
 const exportResponse = z.object({ collection: placeExportReadSchema });

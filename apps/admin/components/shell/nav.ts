@@ -4,6 +4,7 @@ import {
   ImageIcon,
   LayoutDashboardIcon,
   MapPinnedIcon,
+  NewspaperIcon,
   ServerIcon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
@@ -69,6 +70,12 @@ export const NAV: NavGroup[] = [
         icon: UsersIcon,
         lead: "Requests to join and who may write, when a server is not open to everyone.",
         count: "accessPending",
+      },
+      {
+        href: "/news",
+        label: "News",
+        icon: NewspaperIcon,
+        lead: "Posts for players that games show, feed readers follow and the home page lists.",
       },
       {
         href: "/moderation",

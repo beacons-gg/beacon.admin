@@ -1,6 +1,18 @@
 "use client";
 
 import { useState, type ComponentProps, type ReactNode } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn, copyText } from "@/lib/utils";
 
@@ -35,13 +47,84 @@ export function Panel({ title, children }: { title?: string; children: ReactNode
   );
 }
 
-/** A labelled form field — the label sits above its control. */
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * A labelled form field — the label sits above its control. Under the control go an optional line
+ * of `help` and, when `max` is given, the count of characters typed out of `max`. Both sit outside
+ * the label, so the label names the control alone.
+ */
+export function Field({
+  label,
+  help,
+  count,
+  max,
+  children,
+}: {
+  label: string;
+  help?: ReactNode;
+  count?: number;
+  max?: number;
+  children: ReactNode;
+}) {
+  const counter = max !== undefined && count !== undefined;
   return (
-    <label className="block text-sm">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
-      {children}
-    </label>
+    <div className="text-sm">
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+        {children}
+      </label>
+      {help !== undefined || counter ? (
+        <div className="mt-1 flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+          <span>{help}</span>
+          {counter ? (
+            <span className="tabular-nums">
+              {count.toLocaleString()} / {max.toLocaleString()}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A button that asks before it acts: for an action that removes something or changes who may write.
+ * The dialog's `title` names the thing and `children` the consequence.
+ */
+export function Confirm({
+  trigger,
+  title,
+  confirm,
+  busy,
+  variant = "outline",
+  onConfirm,
+  children,
+}: {
+  trigger: string;
+  title: string;
+  confirm: string;
+  busy: boolean;
+  variant?: "outline" | "ghost";
+  onConfirm: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant={variant} size="sm" disabled={busy}>
+          {trigger}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{children}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{confirm}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

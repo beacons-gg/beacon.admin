@@ -10,23 +10,12 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { ErrorText, ToneBadge } from "@/components/primitives";
+import { Confirm, ErrorText, ToneBadge } from "@/components/primitives";
 import { describeApiError } from "@/lib/api";
 import { OwnerLabel } from "@/features/media";
 import { ActiveServerLine, GateNotice, useAdminStatus, useSingleServer } from "@/features/servers";
@@ -310,42 +299,5 @@ function AddMember({ busy, onAdd }: { busy: boolean; onAdd: (did: DidKey) => Pro
         Add member
       </Button>
     </form>
-  );
-}
-
-/** A button that asks before it acts: for the actions that change who may write in bulk or at once. */
-function Confirm({
-  trigger,
-  title,
-  confirm,
-  busy,
-  onConfirm,
-  children,
-}: {
-  trigger: string;
-  title: string;
-  confirm: string;
-  busy: boolean;
-  onConfirm: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={busy}>
-          {trigger}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{children}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirm}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

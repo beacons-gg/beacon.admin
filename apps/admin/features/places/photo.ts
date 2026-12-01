@@ -49,6 +49,19 @@ async function encodeVariant(bitmap: ImageBitmap, maxPx: number): Promise<Prepar
   return { bytes: new Uint8Array(await blob.arrayBuffer()), type: blob.type };
 }
 
+/**
+ * Decode + downscale one picked file at the full size alone: one image to show at reading size, such
+ * as a news post's.
+ */
+export async function prepareFullPhoto(file: File): Promise<PreparedVariant> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return await encodeVariant(bitmap, PLACE_FULL_PX);
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Decode + downscale one picked file into the thumb/full pair the place media model expects. */
 export async function preparePlacePhoto(
   file: File,
