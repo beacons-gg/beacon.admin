@@ -1,7 +1,11 @@
 "use client";
 
 import type { Wallet } from "@beaconsgg/identity";
-import { REPORTS_MARKER, type DidKey } from "@beaconsgg/protocol-types";
+import {
+  REPORTS_MARKER,
+  type AdminReportsResolveParams,
+  type DidKey,
+} from "@beaconsgg/protocol-types";
 import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import { toast } from "sonner";
@@ -13,12 +17,13 @@ import { adminStatusKey, type SavedServer } from "@/features/servers";
 import { resolveReports, wholeCase } from "./api";
 import { CaseCard, type QueueContext } from "./CaseCard";
 import {
+  afterResolve,
   casesOnlyFrom,
-  closedBy,
   countOf,
   groupByTarget,
   latestBy,
   resolveParams,
+  targetKey,
   type ReportCase,
 } from "./logic";
 import { ResolvedReports } from "./ResolvedReports";
@@ -76,6 +81,36 @@ function ReportsQueue({ origin, wallet }: { origin: string; wallet: Wallet }) {
     setView(next);
   };
 
+  /** How many resolves each target has had, so a re-read a later resolve overtook is dropped. */
+  const resolves = useRef(new Map<string, number>());
+
+  /**
+   * After a resolve: read the resolved target's open reports again and put back what the server
+   * still holds, such as a report refiled after `filedBefore`, whose loaded copy still carries its
+   * old time. The read runs after the resolve has answered, and its result lands only while the list
+   * and the target's latest resolve are still the ones it read for. A failed read leaves the
+   * removal alone.
+   *
+   * Only the resolved target is read. A report on a room's item or a blocked player's scout that was
+   * refiled after the queue loaded leaves with the cascade and shows again after a reload. Only a
+   * resolve reply that says which reports stayed open could keep those right.
+   */
+  const reread = async (
+    params: AdminReportsResolveParams,
+    current: () => boolean,
+    key: string,
+    turn: number,
+  ) => {
+    const latest = () => current() && resolves.current.get(key) === turn;
+    if (!latest()) return;
+    try {
+      const open = await wholeCase(origin, wallet, params.target);
+      if (latest()) list.update((prev) => afterResolve(prev, params, open));
+    } catch {
+      // The resolve went through, and the removal stands until the next read of the queue.
+    }
+  };
+
   const ctx: QueueContext = {
     origin,
     wallet,
@@ -85,11 +120,15 @@ function ReportsQueue({ origin, wallet }: { origin: string; wallet: Wallet }) {
       const at = generation.current;
       return () => at === generation.current;
     },
-    resolve: async (params, nonce) => {
+    resolve: async (params, nonce, stillOpen) => {
       const current = ctx.current();
+      const key = targetKey(params.target);
+      const turn = (resolves.current.get(key) ?? 0) + 1;
+      resolves.current.set(key, turn);
       const resolved = await resolveReports(origin, wallet, params, nonce);
-      // The operator keeps their place: the reports the resolve closed leave the loaded pages.
-      if (current()) list.update((prev) => prev.filter((r) => !closedBy(params, r)));
+      // The operator keeps their place: the loaded pages change in place, not from page 1.
+      if (current()) list.update((prev) => afterResolve(prev, params, stillOpen ?? []));
+      if (stillOpen === undefined) void reread(params, current, key, turn);
       return resolved;
     },
     resolved: (total, targets = 1) => {
@@ -201,7 +240,9 @@ function BlockedReporter({
             filedBefore: latestBy(reports, (r) => r.filedAt)?.filedAt,
           });
           if (!current()) return;
-          total += await ctx.resolve(params, nonceFor(params));
+          // The whole case was just read and its newest report is `filedBefore`, so nothing in it
+          // stays open, and the queue needs no second read.
+          total += await ctx.resolve(params, nonceFor(params), []);
           settled(params);
           dismissed++;
         }

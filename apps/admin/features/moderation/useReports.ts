@@ -15,7 +15,8 @@ const PAGE_SIZE = 50;
  * One server's reports in pages, the latest filed first, over the shared keyset pager: the first
  * page loads whenever the server, the wallet or the view changes, and `loadMore` appends the next.
  * After a resolve the queue drops the reports it closed with `update`, so the operator keeps their
- * place (`closedBy` in `logic.ts`).
+ * place. Then it reads the resolved target alone again and puts back any report still open there,
+ * such as one refiled meanwhile (`afterResolve` in `logic.ts`).
  */
 export function useReports(origin: string, wallet: Wallet, view: ReportsView) {
   const load = useCallback(

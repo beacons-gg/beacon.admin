@@ -38,10 +38,16 @@ export interface QueueContext {
    */
   current: () => () => boolean;
   /**
-   * Resolve with `params` and answer how many reports it closed. The loaded reports it closed
-   * leave the list unless the list changed meanwhile.
+   * Resolve with `params` and answer how many reports it closed, as soon as the server answers. The
+   * loaded reports it closed leave the list unless the list changed meanwhile. `stillOpen` is what
+   * the caller already knows the target holds open after the resolve. Without it the queue reads the
+   * target again afterwards and puts back what is still open.
    */
-  resolve: (params: AdminReportsResolveParams, nonce: string) => Promise<number>;
+  resolve: (
+    params: AdminReportsResolveParams,
+    nonce: string,
+    stillOpen?: readonly AdminReport[],
+  ) => Promise<number>;
   /**
    * Tell the operator how many reports the resolves of `targets` targets closed, and refresh the
    * open count. A total of 0 says another admin may have resolved them.

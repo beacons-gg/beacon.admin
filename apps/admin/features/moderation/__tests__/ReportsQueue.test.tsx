@@ -142,6 +142,8 @@ beforeEach(() => {
   api.removeMedia.mockResolvedValue(true);
   api.blocklistAdd.mockResolvedValue(undefined);
   api.resolveReports.mockResolvedValue(2);
+  // After a resolve the queue reads each resolved target again: by default nothing is left open.
+  api.wholeCase.mockResolvedValue([]);
   serve([...roomReports, playerReport]);
 });
 
@@ -251,6 +253,88 @@ describe("the open reports", () => {
     // The room's case and the item's case both leave the queue. The player's stays.
     await waitFor(() => expect(screen.getAllByTestId("report-case")).toHaveLength(1));
     expect(await caseFor("Player")).toBeTruthy();
+  });
+
+  it("keeps a case a refile kept open, with the refiled report, after a resolve", async () => {
+    // The second room report is refiled after the queue loaded it: the server keeps it open, and
+    // the loaded copy still carries the old time, which is before filedBefore.
+    const refiled = { ...roomReports[1]!, reason: "violence", filedAt: "2026-11-20T12:30:00.000Z" };
+    api.wholeCase.mockResolvedValue([refiled]);
+    renderPanel();
+    const roomCase = await caseFor("Room");
+    await userEvent.click(within(roomCase).getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => expect(api.resolveReports).toHaveBeenCalledTimes(1));
+    expect(api.resolveReports.mock.calls[0]?.[2]).toMatchObject({
+      filedBefore: "2026-11-20T12:00:00.000Z",
+    });
+    await waitFor(() => expect(api.wholeCase).toHaveBeenCalledWith(SERVER.origin, WALLET, room));
+    // The case stays, at the top, with the refiled report alone and its new reason.
+    const kept = await caseFor("violence");
+    expect(within(kept).getByText("1 report")).toBeTruthy();
+    expect(within(kept).queryByText("hate")).toBeNull();
+    expect(screen.getAllByTestId("report-case")[0]).toBe(kept);
+    expect(screen.getAllByTestId("report-case")).toHaveLength(2);
+  });
+
+  it("reads only the resolved target again, so a cascaded item's case leaves with the room", async () => {
+    const item = { type: "item", room: ROOM, unique: "sword" } as const;
+    serve([...roomReports, reportFixture({ target: item }), playerReport]);
+    renderPanel();
+    await confirmAction(await caseFor("Room"), "Remove room", "Remove");
+
+    await waitFor(() => expect(api.wholeCase).toHaveBeenCalledWith(SERVER.origin, WALLET, room));
+    expect(api.wholeCase).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getAllByTestId("report-case")).toHaveLength(1));
+    expect(await caseFor("Player")).toBeTruthy();
+  });
+
+  it("tells the operator before the re-read answers, then puts back what is still open", async () => {
+    let answer!: (open: AdminReport[]) => void;
+    api.wholeCase.mockReturnValue(new Promise<AdminReport[]>((r) => (answer = r)));
+    renderPanel();
+    await userEvent.click(within(await caseFor("Room")).getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 reports resolved"));
+    await waitFor(() => expect(screen.getAllByTestId("report-case")).toHaveLength(1));
+    expect(api.wholeCase).toHaveBeenCalledTimes(1);
+
+    const refiled: AdminReport = {
+      ...roomReports[1]!,
+      reason: "violence",
+      filedAt: "2026-11-20T12:30:00.000Z",
+    };
+    answer([refiled]);
+    expect(await caseFor("violence")).toBeTruthy();
+    expect(screen.getAllByTestId("report-case")).toHaveLength(2);
+  });
+
+  it("drops a re-read that a later resolve on the same target overtook", async () => {
+    // An older report on the same room sits on the next page, so the room's case comes back after
+    // the first resolve once that page loads, and the operator resolves the room again.
+    const older = reportFixture({ target: room, filedAt: "2026-11-19T00:00:00.000Z" });
+    api.fetchReports.mockImplementation((_o: string, _w: unknown, params: { cursor?: string }) =>
+      Promise.resolve(
+        params.cursor ? { reports: [older] } : { reports: roomReports, nextCursor: "p2" },
+      ),
+    );
+    let first!: (open: AdminReport[]) => void;
+    api.wholeCase
+      .mockReturnValueOnce(new Promise<AdminReport[]>((r) => (first = r)))
+      .mockResolvedValue([]);
+    renderPanel();
+    await userEvent.click(within(await caseFor("Room")).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(api.wholeCase).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await userEvent.click(within(await caseFor("Room")).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(api.wholeCase).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryAllByTestId("report-case")).toHaveLength(0));
+
+    // The first re-read answers last, with a report the second resolve closed: it stays closed.
+    first([{ ...roomReports[0]!, filedAt: "2026-11-20T12:30:00.000Z" }]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryAllByTestId("report-case")).toHaveLength(0);
   });
 
   it("dismisses a case without acting, up to the newest report the queue loaded", async () => {
@@ -391,7 +475,9 @@ describe("the open reports", () => {
     const hidden = reportFixture({ target: lone2.target, filedAt: "2026-11-01T00:00:00.000Z" });
     serve([...roomReports, playerReport, lone, lone2]);
     api.wholeCase.mockImplementation((_o: string, _w: unknown, target: { hash?: string }) =>
-      Promise.resolve(target.hash === "m1" ? [lone] : [lone2, hidden]),
+      Promise.resolve(
+        target.hash !== "m1" ? [lone2, hidden] : api.resolveReports.mock.calls.length ? [] : [lone],
+      ),
     );
     renderPanel();
     const media = (await screen.findAllByTestId("report-case")).find(
@@ -414,6 +500,7 @@ describe("the open reports", () => {
 
     await userEvent.click(within(notice).getByRole("button", { name: "Dismiss the cases" }));
     await waitFor(() => expect(screen.queryByTestId("blocked-reporter")).toBeNull());
+    // Each candidate read whole once: the dismissal reuses that read.
     expect(api.wholeCase).toHaveBeenCalledTimes(2);
     // Only the case whose every open report is the reporter's, up to its own newest report.
     expect(api.resolveReports).toHaveBeenCalledTimes(1);
@@ -553,7 +640,7 @@ describe("the open reports", () => {
       filedAt: "2026-11-20T13:00:00.000Z",
     });
     serve(roomReports);
-    api.wholeCase.mockResolvedValue([later, ...roomReports]);
+    api.wholeCase.mockResolvedValueOnce([later, ...roomReports]);
     renderPanel();
     const roomCase = await caseFor("Room");
     await userEvent.click(within(roomCase).getByRole("button", { name: "Load every report" }));
