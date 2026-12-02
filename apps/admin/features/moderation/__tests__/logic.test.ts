@@ -2,6 +2,7 @@ import type { ReportTarget } from "@beaconsgg/protocol-types";
 import { describe, expect, it } from "vitest";
 import {
   accountToBlock,
+  afterResolve,
   casesOnlyFrom,
   closedBy,
   countOf,
@@ -187,5 +188,51 @@ describe("what a resolve closes", () => {
       reportFixture({ target: item, reporter: OTHER_REPORTER }),
     ];
     expect(casesOnlyFrom(reports, OTHER_REPORTER).map((c) => c.target)).toEqual([item]);
+  });
+});
+
+describe("the loaded reports after a resolve", () => {
+  const room = { type: "room", room: ROOM } as const;
+  const item = { type: "item", room: ROOM, unique: "sword" } as const;
+  const params = {
+    target: room,
+    outcome: "actioned",
+    action: "roomRemoved",
+    filedBefore: "2026-11-20T12:00:00.000Z",
+  } as const;
+  const onRoom = reportFixture({ target: room, filedAt: "2026-11-20T11:00:00.000Z" });
+  const onItem = reportFixture({ target: item, filedAt: "2026-11-20T10:00:00.000Z" });
+  const onPlayer = reportFixture({
+    target: { type: "player", did: PLAYER },
+    filedAt: "2026-11-20T09:00:00.000Z",
+  });
+
+  it("drops what the resolve closed and puts back what the server still holds open", () => {
+    const refiled = { ...onRoom, filedAt: "2026-11-20T12:30:00.000Z" };
+    expect(afterResolve([onRoom, onItem, onPlayer], params, [refiled])).toEqual([
+      refiled,
+      onPlayer,
+    ]);
+    expect(afterResolve([onRoom, onItem, onPlayer], params, [])).toEqual([onPlayer]);
+  });
+
+  it("takes each report once, in its place by time, and reads a bad time as the oldest", () => {
+    const newer = reportFixture({ target: room, filedAt: "2026-11-20T12:30:00.000Z" });
+    const between = reportFixture({ target: room, filedAt: "2026-11-20T09:30:00.000Z" });
+    const odd = { ...reportFixture({ target: room }), filedAt: "not a time" };
+    const later = reportFixture({
+      target: { type: "player", did: PLAYER },
+      filedAt: "2026-11-20T08:00:00.000Z",
+    });
+    // The bad time reads as the oldest, so a loaded copy of it stays last.
+    expect(
+      afterResolve([onPlayer, later, odd], params, [odd, between, newer, { ...newer }]),
+    ).toEqual([newer, between, onPlayer, later, odd]);
+  });
+
+  it("leaves a still-open report older than every loaded row for Load more", () => {
+    const older = reportFixture({ target: room, filedAt: "2026-11-20T07:00:00.000Z" });
+    const refiled = { ...onRoom, filedAt: "2026-11-20T12:30:00.000Z" };
+    expect(afterResolve([onRoom, onPlayer], params, [refiled, older])).toEqual([refiled, onPlayer]);
   });
 });

@@ -204,6 +204,47 @@ export function closedBy(params: AdminReportsResolveParams, report: AdminReport)
   return false;
 }
 
+/** A report's `filedAt` in ms, with a time that doesn't parse read as the oldest. */
+function filedMs(report: AdminReport): number {
+  const ms = Date.parse(report.filedAt);
+  return Number.isNaN(ms) ? -Infinity : ms;
+}
+
+/**
+ * The loaded reports after a resolve: the ones it closed leave, and the open reports a read of the
+ * resolved target found come back, each replacing a loaded copy of the same report. The server keeps
+ * open any report filed or refiled after `filedBefore`, and a refiled report's loaded copy still
+ * carries its old `filedAt`, so only a fresh read tells which are still open. A report that comes
+ * back goes in at its place by time, the latest filed first, so a refiled one moves up.
+ */
+export function afterResolve(
+  loaded: readonly AdminReport[],
+  params: AdminReportsResolveParams,
+  stillOpen: readonly AdminReport[],
+): AdminReport[] {
+  // A still-open report older than every loaded row sits on a page not loaded yet, and "Load more"
+  // brings it then. Adding it now would list it twice. A loaded copy is always replaced.
+  const loadedIds = new Set(loaded.map((r) => r.id));
+  const floor = loaded.length === 0 ? Infinity : Math.min(...loaded.map(filedMs));
+  const fresh = new Map(
+    stillOpen.filter((r) => loadedIds.has(r.id) || filedMs(r) >= floor).map((r) => [r.id, r]),
+  );
+  const kept = loaded.filter((r) => !closedBy(params, r) && !fresh.has(r.id));
+  if (fresh.size === 0) return kept;
+  const added = [...fresh.values()].sort((a, b) => {
+    const [ma, mb] = [filedMs(a), filedMs(b)];
+    return ma === mb ? 0 : ma > mb ? -1 : 1;
+  });
+  // Merge the two lists, each the latest first, and keep the loaded order among equal times.
+  const merged: AdminReport[] = [];
+  let k = 0;
+  for (const report of added) {
+    while (k < kept.length && filedMs(kept[k]!) >= filedMs(report)) merged.push(kept[k++]!);
+    merged.push(report);
+  }
+  return merged.concat(kept.slice(k));
+}
+
 /** The cases every loaded report of which `reporter` filed: the ones a dismissal of theirs ends. */
 export function casesOnlyFrom(reports: readonly AdminReport[], reporter: string): ReportCase[] {
   return groupByTarget(reports).filter((c) => c.reports.every((r) => r.reporter === reporter));

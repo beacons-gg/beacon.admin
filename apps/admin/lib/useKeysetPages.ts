@@ -20,7 +20,9 @@ export interface KeysetPage<T> {
  * Manual accumulate and keyset pagination over a signed list read, shared by the media browser and
  * the report queue. Deliberately not `useSWRInfinite`: a queue an operator works through must not
  * re-sign every page or reshuffle after each write, so a write updates the loaded rows in place with
- * `update` instead of reading again.
+ * `update` instead of reading the pages again. A caller that needs the server's word on the rows a
+ * write touched reads just those and merges them with `update`, as the report queue does after a
+ * resolve.
  *
  * `load` reads one page with the wallet it is handed. Its identity is the list's identity: a new
  * `load` (another server or filter) or another wallet account clears the rows and reads the first
