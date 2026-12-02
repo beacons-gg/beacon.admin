@@ -2,7 +2,8 @@
 
 import type { Wallet } from "@beaconsgg/identity";
 import type { AdminMediaListParams, MediaListItem } from "@beaconsgg/protocol-types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useKeysetPages } from "@/lib/useKeysetPages";
 import { listMedia } from "./api";
 
 /** The console-side filter shape (a subset of the wire params, sans paging). */
@@ -21,11 +22,10 @@ export type MediaSort = NonNullable<AdminMediaListParams["sort"]>;
 const PAGE_SIZE = 30;
 
 /**
- * Manual accumulate + keyset pagination for the media browser. Deliberately **not** `useSWRInfinite`
- * (the app is plain `useSWR` everywhere, and a write-heavy review queue must not re-sign every page
- * or reshuffle mid-review): page 1 loads (and the list resets) whenever server/wallet/filters change;
- * `loadMore` appends the next keyset page; and `markReviewedLocally` / `removeLocally` mutate in place
- * after a signed write, so the operator's position in the queue is stable and no re-fetch fires.
+ * The media browser's list over the shared keyset pager (`useKeysetPages`): page 1 loads, and the
+ * list resets, whenever server, wallet or filters change; `loadMore` appends the next keyset page;
+ * and `markReviewedLocally` / `removeLocally` mutate in place after a signed write, so the operator's
+ * position in the queue is stable and no re-fetch fires.
  */
 export function useMediaList(
   origin: string | undefined,
@@ -33,56 +33,33 @@ export function useMediaList(
   filters: MediaFilters,
   sort: MediaSort,
 ) {
-  const [items, setItems] = useState<MediaListItem[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<unknown>(undefined);
-
-  // A ref for the wallet so `fetchPage` doesn't churn on the context value's identity.
-  const walletRef = useRef(wallet);
-  walletRef.current = wallet;
-  const walletDid = wallet?.account.did;
   const { owner, type, reviewed } = filters; // primitive deps — no object-identity churn
 
-  const fetchPage = useCallback(
-    async (cursor: string | undefined) => {
-      const w = walletRef.current;
-      if (!origin || !w) return;
-      setLoading(true);
-      setError(undefined);
-      try {
-        // A cursor is only valid for the sort that produced it; `sort` is a fetchPage dep, so any
-        // sort change resets to page 1 (cursor undefined) — no stale-sort cursor is ever reused.
-        const params: AdminMediaListParams = {
-          limit: PAGE_SIZE,
-          sort,
-          ...(cursor ? { cursor } : {}),
-          ...(owner ? { owner } : {}),
-          ...(type ? { type } : {}),
-          ...(reviewed ? { reviewed } : {}),
-        };
-        const page = await listMedia(origin, w, params);
-        setItems((prev) => (cursor ? [...prev, ...page.items] : page.items));
-        setNextCursor(page.nextCursor);
-      } catch (err) {
-        setError(err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [origin, walletDid, owner, type, reviewed, sort],
-  );
+  const load = useMemo(() => {
+    if (!origin) return undefined;
+    return (signer: Wallet, cursor: string | undefined) => {
+      // A cursor is only valid for the sort that produced it; `sort` is a dependency, so any sort
+      // change makes a new list that starts at page 1: no stale-sort cursor is ever reused.
+      const params: AdminMediaListParams = {
+        limit: PAGE_SIZE,
+        sort,
+        ...(cursor ? { cursor } : {}),
+        ...(owner ? { owner } : {}),
+        ...(type ? { type } : {}),
+        ...(reviewed ? { reviewed } : {}),
+      };
+      return listMedia(origin, signer, params);
+    };
+  }, [origin, owner, type, reviewed, sort]);
 
-  // Reset + load page 1 whenever the target server, wallet, or filters change.
-  useEffect(() => {
-    setItems([]);
-    setNextCursor(undefined);
-    void fetchPage(undefined);
-  }, [fetchPage]);
-
-  const loadMore = useCallback(() => {
-    if (nextCursor && !loading) void fetchPage(nextCursor);
-  }, [fetchPage, nextCursor, loading]);
+  const {
+    items,
+    loading,
+    error,
+    hasMore,
+    loadMore,
+    update: setItems,
+  } = useKeysetPages<MediaListItem>(wallet, load);
 
   /** After a review write: update the row in place, or drop it when it no longer matches the filter. */
   const markReviewedLocally = useCallback(
@@ -95,18 +72,21 @@ export function useMediaList(
         return prev.map((i) => (i.hash === hash ? { ...i, reviewedAt, reviewedBy } : i));
       });
     },
-    [reviewed],
+    [reviewed, setItems],
   );
 
-  const removeLocally = useCallback((hash: string) => {
-    setItems((prev) => prev.filter((i) => i.hash !== hash));
-  }, []);
+  const removeLocally = useCallback(
+    (hash: string) => {
+      setItems((prev) => prev.filter((i) => i.hash !== hash));
+    },
+    [setItems],
+  );
 
   return {
     items,
     loading,
     error,
-    hasMore: nextCursor !== undefined,
+    hasMore,
     loadMore,
     markReviewedLocally,
     removeLocally,

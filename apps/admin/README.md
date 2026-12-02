@@ -78,7 +78,15 @@ shell with **no key, no custody and no API routes.**
     style ever needs a token.
   - `moderation/`: the durable blocklist (block and unblock with reasons; entries seeded from
     `BEACON_BLOCKLIST` are labeled), and the remove-room / remove-media tools. One server at a
-    time, wallet required.
+    time, wallet required. The **report queue** groups players' open reports by target and shows
+    each report's snapshot. Each case offers Dismiss and the one action its target takes
+    (`REPORT_ACTION_FOR`). The console runs the admin op first and then `admin.reports.resolve`.
+    Removing an item's room resolves the room. A block resolves the blocked player. The server's cascades then close the related reports. `filedBefore` is the newest report time the queue
+    has loaded. A block from the queue skips an account already on the blocklist. A resolve that fails
+    after the action can be sent again alone or left open. A reporter can be blocked from any
+    report, and the queue then offers to dismiss the cases only that reporter filed. Each case is read whole before it is dismissed. The
+    queue needs a server that advertises `reports` (Beacon server 1.5.0 or
+    later), and the open count shows on the Moderation entry and the overview.
   - `settings/`: the server configuration screen over `admin.settings.get`/`set`/`reset`, following
     the server's runtime settings spec (beacon.server `doc/spec/runtime-settings.md` §5). The screen
     shows all 70 fields. A local `catalog.ts` groups and types the 42 editable ones. The 28

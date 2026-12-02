@@ -25,13 +25,14 @@ import { describeApiError } from "@/lib/api";
 import { removeMedia } from "@/features/media";
 import { ActiveServerLine, GateNotice, useSingleServer } from "@/features/servers";
 import { useWallet } from "@/features/wallet";
-import { blocklistAdd, blocklistFetch, blocklistRemove, removeRoom } from "./api";
+import { blocklistAdd, blocklistFetch, blocklistKey, blocklistRemove, removeRoom } from "./api";
+import { Reports } from "./ReportsQueue";
 
 /**
- * The moderation surface (the server's admin API spec, beacon.server `doc/spec/admin-api.md` §3):
- * the durable blocklist manager plus remove-a-room / remove-a-media tools. Targets ONE server and
- * needs an unlocked wallet, because every action is a signed admin op that logs a server-side audit
- * line.
+ * The moderation surface (the server's admin API spec, beacon.server `doc/spec/admin-api.md` §3 and
+ * §8): the queue of players' reports, the durable blocklist manager plus remove-a-room /
+ * remove-a-media tools. Targets ONE server and needs an unlocked wallet, because every action is a
+ * signed admin op that logs a server-side audit line.
  */
 export function ModerationPanel() {
   const gate = useSingleServer({
@@ -44,6 +45,7 @@ export function ModerationPanel() {
   return (
     <div className="space-y-4">
       <ActiveServerLine server={server}>Moderating</ActiveServerLine>
+      <Reports server={server} wallet={gate.wallet} />
       <BlockedAccounts origin={server.origin} />
       <RemoveTools origin={server.origin} />
     </div>
@@ -57,7 +59,7 @@ function BlockedAccounts({ origin }: { origin: string }) {
   const [error, setError] = useState<string | undefined>(undefined);
 
   const list = useSWR(
-    wallet ? ["blocklist", origin, wallet.account.did] : null,
+    wallet ? blocklistKey(origin, wallet.account.did) : null,
     () => blocklistFetch(origin, wallet!),
     { revalidateOnFocus: false },
   );
@@ -90,6 +92,7 @@ function BlockedAccounts({ origin }: { origin: string }) {
             e.preventDefault();
             if (did.startsWith("did:key:"))
               void act(async () => {
+                // A plain add: blocking an account again here is how an operator updates its reason.
                 await blocklistAdd(origin, wallet!, did as DidKey, reason || undefined);
                 setDid("");
                 setReason("");

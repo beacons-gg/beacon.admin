@@ -61,3 +61,28 @@ describe("the lock on a status card", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+describe("the open reports on a status card", () => {
+  const withReports = (reportsOpen?: number) => {
+    const base = data(false);
+    return {
+      data: {
+        ...base,
+        counts: { ...base.counts, ...(reportsOpen === undefined ? {} : { reportsOpen }) },
+      },
+    };
+  };
+
+  it("counts the open reports as work waiting", () => {
+    status.value = withReports(3);
+    renderCard();
+    expect(screen.getByText("3 open reports")).toBeTruthy();
+    expect(screen.getByText("open reports")).toBeTruthy();
+  });
+
+  it("says nothing on a server too old to count them", () => {
+    status.value = withReports(undefined);
+    renderCard();
+    expect(screen.queryByText(/open report/)).toBeNull();
+  });
+});

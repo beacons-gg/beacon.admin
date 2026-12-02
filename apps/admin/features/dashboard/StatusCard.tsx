@@ -19,13 +19,14 @@ const COUNT_LABELS: Record<string, string> = {
   mediaLimitBytes: "media limit",
   mediaUnreviewed: "unreviewed",
   accessPending: "to join",
+  reportsOpen: "open reports",
 };
 
 /** The counts that are sizes, shown as bytes. */
 const BYTES = new Set(["mediaBytes", "mediaLimitBytes"]);
 
 /** The counts that are work waiting for the operator: the only ones a colour can mean something on. */
-const WAITING = new Set(["conflictsPending", "mediaUnreviewed", "accessPending"]);
+const WAITING = new Set(["conflictsPending", "mediaUnreviewed", "accessPending", "reportsOpen"]);
 
 /** A coverage list as words: the empty prefix is everywhere. */
 const formatCoverage = (coverage: readonly string[]) =>
@@ -149,6 +150,12 @@ export function StatusCard({ server }: { server: SavedServer }) {
               <ToneBadge tone="warn">
                 {data.counts.accessPending}{" "}
                 {data.counts.accessPending === 1 ? "request" : "requests"} to join
+              </ToneBadge>
+            ) : null}
+            {(data.counts.reportsOpen ?? 0) > 0 ? (
+              <ToneBadge tone="warn">
+                {data.counts.reportsOpen}{" "}
+                {data.counts.reportsOpen === 1 ? "open report" : "open reports"}
               </ToneBadge>
             ) : null}
             {data.counts.mediaUnreviewed > 0 ? (
