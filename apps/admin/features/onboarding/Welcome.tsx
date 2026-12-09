@@ -432,16 +432,26 @@ function YourDid({ onNext }: { onNext: () => void }) {
   );
 }
 
-/** A first server, added the same way as on the Servers page; or none for now. */
+/**
+ * A first server, added the same way as on the Servers page; or none for now. The welcome stands in
+ * front of the page the operator opened, so a link's `?add=<origin>` is still in the address bar, and
+ * seeds the field here too, until a server is added.
+ */
 function FirstServer({ onDone }: { onDone: () => void }) {
   const { preview } = useServers();
   const [added, setAdded] = useState<SavedServer | undefined>(undefined);
+  const [linked, setLinked] = useState(() => {
+    const add = new URLSearchParams(window.location.search).getAll("add");
+    return add.length === 1 ? add[0] : undefined;
+  });
   const quickView = added !== undefined && preview === added.origin;
   return (
     <>
       <StepHead kicker="step 4 · first server" title="Add your first server">
-        Enter the address of a Beacon server. The console checks its signed descriptor, then asks
-        whether you are one of its admins.
+        {linked
+          ? "The address from your link is filled in. Press Add to continue."
+          : "Enter the address of a Beacon server."}{" "}
+        The console checks its signed descriptor, then asks whether you are one of its admins.
       </StepHead>
       <div className="mt-6">
         {added ? (
@@ -479,7 +489,13 @@ function FirstServer({ onDone }: { onDone: () => void }) {
             </div>
           </div>
         ) : (
-          <AddServerForm onAdded={setAdded} />
+          <AddServerForm
+            initialInput={linked}
+            onAdded={(server) => {
+              setAdded(server);
+              setLinked(undefined);
+            }}
+          />
         )}
       </div>
       <div className="mt-6 flex items-center justify-between gap-2">
