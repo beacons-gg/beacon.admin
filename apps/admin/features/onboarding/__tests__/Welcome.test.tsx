@@ -21,7 +21,18 @@ vi.mock("@/features/wallet", () => ({
   describeWalletError: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }));
 vi.mock("@/features/servers", () => ({
-  AddServerForm: () => <p>add server form</p>,
+  AddServerForm: ({
+    initialInput,
+    onAdded,
+  }: {
+    initialInput?: string;
+    onAdded: (server: { origin: string }) => void;
+  }) => (
+    <>
+      <p>add server form{initialInput ? ` for ${initialInput}` : ""}</p>
+      <button onClick={() => onAdded({ origin: "https://m7q4.beacon.example" })}>Add</button>
+    </>
+  ),
   serverLabel: (s: { origin: string }) => s.origin,
   useServers: () => ({ preview: undefined }),
 }));
@@ -81,6 +92,31 @@ describe("Welcome", () => {
 
     expect(w.importPhrase).toHaveBeenCalledWith(MNEMONIC, "a long passphrase");
     expect(await screen.findByText("This is your operator DID")).toBeTruthy();
+  });
+
+  it("fills in the server address a link carried, once", async () => {
+    window.history.replaceState(null, "", "/servers?add=https%3A%2F%2Fm7q4.beacon.example");
+    w.importPhrase.mockImplementation(async () => {
+      w.wallet = { account: { did: DID } };
+    });
+    const user = userEvent.setup();
+    try {
+      render(<Welcome onDone={() => {}} />);
+      await user.click(screen.getByRole("button", { name: /Restore with a recovery phrase/ }));
+      await user.type(screen.getByLabelText("Recovery phrase"), MNEMONIC);
+      await passphrase(user, "a long passphrase");
+      await user.click(screen.getByRole("button", { name: /Restore identity/ }));
+      await user.click(await screen.findByRole("button", { name: /Continue/ }));
+      expect(screen.getByText("add server form for https://m7q4.beacon.example")).toBeTruthy();
+      expect(screen.getByText(/address from your link/)).toBeTruthy();
+
+      await user.click(screen.getByRole("button", { name: "Add" }));
+      expect(screen.queryByText(/address from your link/)).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Add another server" }));
+      expect(screen.getByText("add server form")).toBeTruthy();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("says why an identity could not be made, and stays on the step", async () => {
