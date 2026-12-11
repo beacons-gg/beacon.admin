@@ -179,7 +179,7 @@ export async function uploadAtlas(
   // sent here because the body is the archive's raw bytes, which the SDK's JSON transport does not
   // carry. Sent again under a new session, as the clients' calls are, when the old one ran out.
   return withSession(wallet, async (w) => {
-    const envelope = client.sign(w, {
+    const envelope = await client.signFor(origin, w, {
       op: "places.atlas.upload",
       params: { hash, size: bytes.length },
     });

@@ -59,7 +59,7 @@ function Directory({ server, wallet }: { server: SavedServer; wallet: Wallet }) 
     setBusy(true);
     setFailure(undefined);
     try {
-      await removeListing(directory, host, wallet);
+      await removeListing(directory, server, wallet);
       toast.success(`${host} is no longer listed on ${where}.`);
     } catch (err) {
       setFailure(describeDirectoryError(err));

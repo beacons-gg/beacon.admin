@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { descriptorReply } from "@/lib/__tests__/fetchStub";
 
 /** Shared fixtures for the directory suites. Not a `.test.ts`, so vitest does not collect it. */
 
@@ -26,13 +27,16 @@ export interface SentRequest {
 /**
  * Stub `fetch` to answer each request with the next of `replies`, and with a `404` once they run
  * out. A string body goes out as HTML, the way a proxy in front of the directory answers. Hands back
- * every request made, in order.
+ * every request made, in order, except the reads of the server's descriptor that
+ * `descriptorReply` answers.
  */
 export function directoryReplies(replies: Reply[]): () => SentRequest[] {
   const sent: SentRequest[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string, init: RequestInit = {}) => {
+      const descriptor = descriptorReply(url);
+      if (descriptor) return Promise.resolve(descriptor);
       sent.push({
         url,
         method: init.method,
