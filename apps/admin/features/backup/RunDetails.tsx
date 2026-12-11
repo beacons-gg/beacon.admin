@@ -30,7 +30,10 @@ function StageProgress({
   );
 }
 
-/** A run's progress or outcome, its warnings, and any files it reported missing. */
+/**
+ * A run's progress or outcome, its warnings, and any files it reported missing. The wire's `media`
+ * counters count every file, so on a server with app data they include players' saves.
+ */
 export function RunDetails({
   run,
   trackClassName,
@@ -54,7 +57,7 @@ export function RunDetails({
             trackClassName={trackClassName}
           />
           <StageProgress
-            label="Media files"
+            label="Files"
             done={stats.mediaDone}
             total={stats.mediaTotal}
             trackClassName={trackClassName}
@@ -65,7 +68,7 @@ export function RunDetails({
         <p className="text-muted-foreground">
           {stats.tablesDone.toLocaleString()} of {stats.tablesTotal.toLocaleString()} tables ·{" "}
           {stats.rows.toLocaleString()} rows · {stats.mediaDone.toLocaleString()} of{" "}
-          {stats.mediaTotal.toLocaleString()} media files, {formatBytes(stats.mediaBytes)}
+          {stats.mediaTotal.toLocaleString()} files, {formatBytes(stats.mediaBytes)}
           {stats.mediaSkipped > 0
             ? ` (${copied.toLocaleString()} copied, ${stats.mediaSkipped.toLocaleString()} already there)`
             : ""}
@@ -73,8 +76,8 @@ export function RunDetails({
       ) : null}
       {missing > 0 ? (
         <p className="font-medium text-status-warn">
-          {missing.toLocaleString()} {missing === 1 ? "media file was" : "media files were"} missing
-          or did not match {missing === 1 ? "its hash" : "their hashes"}
+          {missing.toLocaleString()} {missing === 1 ? "file was" : "files were"} missing or did not
+          match {missing === 1 ? "its hash" : "their hashes"}
           {run.kind === "backup"
             ? ", so this backup does not hold them."
             : ", so this restore could not bring them back."}

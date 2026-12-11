@@ -89,8 +89,9 @@ shell with **no key, no custody and no API routes.**
     later), and the open count shows on the Moderation entry and the overview.
   - `settings/`: the server configuration screen over `admin.settings.get`/`set`/`reset`, following
     the server's runtime settings spec (beacon.server `doc/spec/runtime-settings.md` §5). The screen
-    shows all 70 fields. A local `catalog.ts` groups and types the 42 editable ones. The 28
-    deploy-time fields sit read-only beside them and name the variable and the restart. Secrets
+    shows every field the server sends, which is 85 on Beacon server 1.7. A local `catalog.ts` groups
+    and labels them, and a field the catalog doesn't know lands in a last section. The 38 deploy-time
+    fields sit read-only beside the 47 editable ones and name the variable and the restart. Secrets
     show only as set or unset. Edits collect in a buffer and go as **one signed write**. The
     settings constrain each other, so changing one key at a time walks an operator into a refusal
     in whichever order they try. A write answers with the whole configuration, which replaces the

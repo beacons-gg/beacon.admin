@@ -139,6 +139,8 @@ export function RestoreCard({
 function ManifestReview({ inspection }: { inspection: AdminRestoreInspection }) {
   const { manifest } = inspection;
   const figures = manifestFigures(manifest);
+  // The saves that are files of their own. A backup from a server too old for saves has none.
+  const saves = manifest.appData;
   return (
     <Facts
       className="gap-x-4 text-sm"
@@ -161,6 +163,12 @@ function ManifestReview({ inspection }: { inspection: AdminRestoreInspection }) 
           "Media",
           `${manifest.media.count.toLocaleString()} files, ${formatBytes(manifest.media.bytes)}`,
         ],
+        [
+          "Game saves",
+          saves && saves.count > 0
+            ? `${saves.count.toLocaleString()} files, ${formatBytes(saves.bytes)} (other saves are in the database)`
+            : undefined,
+        ],
         ["Version", `${manifest.serverVersion} (schema ${manifest.schemaVersion})`],
         [
           "Missing files",
@@ -168,6 +176,15 @@ function ManifestReview({ inspection }: { inspection: AdminRestoreInspection }) 
             <span className="text-status-warn">
               {manifest.media.missing.toLocaleString()} missing or corrupt on the server this was
               taken from, so they cannot be restored
+            </span>
+          ) : undefined,
+        ],
+        [
+          "Missing saves",
+          saves && saves.missing > 0 ? (
+            <span className="text-status-warn">
+              {saves.missing.toLocaleString()} missing or corrupt on the server this was taken from.
+              A player&apos;s device can send its own copy again.
             </span>
           ) : undefined,
         ],

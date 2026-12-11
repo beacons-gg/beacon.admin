@@ -1,4 +1,5 @@
 import {
+  APP_DATA_CAPABILITY,
   canonicalJson,
   didKeySchema,
   REPORT_ACTION_FOR,
@@ -15,6 +16,16 @@ import {
  * `doc/spec/admin-api.md` §8): grouping a page of reports into cases, the one action each target
  * takes, and reading the parts of a snapshot the queue acts on.
  */
+
+/**
+ * What a block doesn't stop, as the block's texts say it: empty for a server with app data off,
+ * which keeps its players no saves to read.
+ */
+export function blockExceptions(capabilities: readonly string[]): string {
+  return capabilities.includes(APP_DATA_CAPABILITY)
+    ? "A blocked player can still remove their profile, and read and delete their own game saves."
+    : "";
+}
 
 /**
  * A stable key for a target: two targets are the same when their fields are equal, which the

@@ -26,6 +26,7 @@ import { removeMedia } from "@/features/media";
 import { ActiveServerLine, GateNotice, useSingleServer } from "@/features/servers";
 import { useWallet } from "@/features/wallet";
 import { blocklistAdd, blocklistFetch, blocklistKey, blocklistRemove, removeRoom } from "./api";
+import { blockExceptions } from "./logic";
 import { Reports } from "./ReportsQueue";
 
 /**
@@ -46,13 +47,13 @@ export function ModerationPanel() {
     <div className="space-y-4">
       <ActiveServerLine server={server}>Moderating</ActiveServerLine>
       <Reports server={server} wallet={gate.wallet} />
-      <BlockedAccounts origin={server.origin} />
+      <BlockedAccounts origin={server.origin} exceptions={blockExceptions(server.capabilities)} />
       <RemoveTools origin={server.origin} />
     </div>
   );
 }
 
-function BlockedAccounts({ origin }: { origin: string }) {
+function BlockedAccounts({ origin, exceptions }: { origin: string; exceptions: string }) {
   const { wallet } = useWallet();
   const [did, setDid] = useState("");
   const [reason, setReason] = useState("");
@@ -79,8 +80,8 @@ function BlockedAccounts({ origin }: { origin: string }) {
       <CardHeader>
         <CardTitle>Blocked accounts{list.data ? ` (${list.data.length})` : ""}</CardTitle>
         <CardDescription>
-          A blocked account is refused on every signed capability or admin request, immediately and
-          durably. Admin accounts cannot be blocked. An entry seeded from{" "}
+          The server refuses a blocked account&apos;s signed requests at once and until you unblock
+          the account. {exceptions} Admin accounts cannot be blocked. An entry seeded from{" "}
           <code>BEACON_BLOCKLIST</code> returns at the server&apos;s next restart while that setting
           still lists it, so remove it there as well as here.
         </CardDescription>

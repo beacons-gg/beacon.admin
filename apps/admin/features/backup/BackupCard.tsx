@@ -93,7 +93,8 @@ export function BackupCard({
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
           The backup runs in the background on the server, so you can leave this page. Running it
-          again to the same prefix only uploads new photos.
+          again to the same prefix uploads the database again, and only the files that are not there
+          yet.
         </p>
         <LockedLine origin={origin} />
         <div>
@@ -114,8 +115,9 @@ export function BackupCard({
         >
           Treat this bucket like a password.{" "}
           {includeIdentity
-            ? "It holds this server's key and all its data, and backups are not encrypted, so anyone who can read it can restore this server."
-            : "It holds all this server's data, and backups are not encrypted, so anyone who can read it can read everything on this server."}
+            ? "A backup holds this server's key and all its data without encryption. Anyone who can read the bucket can restore this server."
+            : "A backup holds all this server's data without encryption. Anyone who can read the bucket can read that data."}{" "}
+          Any game saves in it stay encrypted with the player&apos;s own key.
         </p>
         <Button disabled={working || busy} onClick={() => void start()}>
           {busy ? "Starting…" : "Start backup"}

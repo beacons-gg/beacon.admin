@@ -18,6 +18,7 @@ import { resolveReports, wholeCase } from "./api";
 import { CaseCard, type QueueContext } from "./CaseCard";
 import {
   afterResolve,
+  blockExceptions,
   casesOnlyFrom,
   countOf,
   groupByTarget,
@@ -58,11 +59,20 @@ export function Reports({ server, wallet }: { server: SavedServer; wallet: Walle
       key={`${server.origin} ${wallet.account.did}`}
       origin={server.origin}
       wallet={wallet}
+      exceptions={blockExceptions(server.capabilities)}
     />
   );
 }
 
-function ReportsQueue({ origin, wallet }: { origin: string; wallet: Wallet }) {
+function ReportsQueue({
+  origin,
+  wallet,
+  exceptions,
+}: {
+  origin: string;
+  wallet: Wallet;
+  exceptions: string;
+}) {
   const [view, setView] = useState<ReportsView>("open");
   const list = useReports(origin, wallet, view);
   const { mutate } = useSWRConfig();
@@ -114,6 +124,7 @@ function ReportsQueue({ origin, wallet }: { origin: string; wallet: Wallet }) {
   const ctx: QueueContext = {
     origin,
     wallet,
+    exceptions,
     loadedNewest: latestBy(list.items, (r) => r.filedAt)?.filedAt,
     block,
     current: () => {

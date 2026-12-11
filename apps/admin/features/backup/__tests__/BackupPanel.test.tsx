@@ -280,6 +280,15 @@ describe("backing up", () => {
     expect(screen.getByRole("note").textContent).toContain("Treat this bucket like a password");
   });
 
+  it("says who can read a backup, and that game saves stay encrypted", async () => {
+    const user = userEvent.setup();
+    render(screenWith());
+    const note = () => screen.getByRole("note").textContent;
+    expect(note()).toMatch(/can restore this server\. Any game saves in it stay encrypted/);
+    await user.click(screen.getByRole("checkbox", { name: "Include server key" }));
+    expect(note()).toMatch(/can read that data\. Any game saves in it stay encrypted/);
+  });
+
   it("sends includeIdentity off when unticked", async () => {
     const user = userEvent.setup();
     render(screenWith());
@@ -381,6 +390,35 @@ describe("restoring", () => {
     render(screenWith());
     await inspect(user);
     expect(await screen.findByText(/2 missing or corrupt/)).toBeTruthy();
+  });
+
+  it("shows the save files of a backup that has them, and names the missing ones apart from media", async () => {
+    answers["/admin/restore/inspect"] = () => ({
+      ok: true,
+      manifest: manifest({
+        media: { count: 5, bytes: 10, missing: 2 },
+        appData: { count: 3, bytes: 4194304, missing: 1 },
+      }),
+    });
+    const user = userEvent.setup();
+    render(screenWith());
+    await inspect(user);
+    expect(await screen.findByText("Game saves")).toBeTruthy();
+    expect(screen.getByText(/^3 files, 4\.0 MB/)).toBeTruthy();
+    expect(screen.getByText(/^2 missing or corrupt.* cannot be restored$/)).toBeTruthy();
+    expect(screen.getByText(/^1 missing or corrupt.* send its own copy again\.$/)).toBeTruthy();
+  });
+
+  it.each([
+    ["an older server, which sends no saves", manifest()],
+    ["a server with no save files", manifest({ appData: { count: 0, bytes: 0, missing: 0 } })],
+  ])("says nothing of saves for the backup of %s", async (_of, answer) => {
+    answers["/admin/restore/inspect"] = () => ({ ok: true, manifest: answer });
+    const user = userEvent.setup();
+    render(screenWith());
+    await inspect(user);
+    expect(await screen.findByRole("button", { name: "Start restore" })).toBeTruthy();
+    expect(screen.queryByText("Game saves")).toBeNull();
   });
 
   it("starts only after confirming, with the target it inspected", async () => {
@@ -497,7 +535,8 @@ describe("runs", () => {
     answers["/admin/backup/runs"] = () => ({ ok: true, runs: [finished] });
     render(screenWith());
     expect(await screen.findByText("media/ab/abc is missing")).toBeTruthy();
-    expect(screen.getByText(/2 media files were missing/)).toBeTruthy();
+    expect(screen.getByText(/5 of 5 files, 2 KB/)).toBeTruthy();
+    expect(screen.getByText(/2 files were missing/)).toBeTruthy();
     expect(screen.getByText(/1 already there/)).toBeTruthy();
   });
 
