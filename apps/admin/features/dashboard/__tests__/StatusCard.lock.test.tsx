@@ -1,7 +1,7 @@
 /**
- * The status card's lock badge and control. The control itself is tested with the banner in
- * `features/lock`; what matters here is which servers get one, since a server too old to report the
- * lock has none to set.
+ * The status card's lock badge and control, its open reports and its saves. The lock control itself is
+ * tested with the banner in `features/lock`; what matters here is which servers get one, since a
+ * server too old to report the lock has none to set.
  */
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -84,5 +84,68 @@ describe("the open reports on a status card", () => {
     status.value = withReports(undefined);
     renderCard();
     expect(screen.queryByText(/open report/)).toBeNull();
+  });
+});
+
+describe("the saves on a status card", () => {
+  const MB = 1 << 20;
+  const withCounts = (capabilities: string[], counts: Record<string, number>) => {
+    const base = data(false);
+    return { data: { ...base, capabilities, counts: { ...base.counts, ...counts } } };
+  };
+  const figure = (label: string) => screen.queryByText(label)?.nextElementSibling;
+  const SAVES = {
+    appDataSaves: 12,
+    appDataHotBytes: 2 * MB,
+    appDataColdBytes: 5 * MB,
+    appDataHotLimitBytes: 100 * MB,
+  };
+  const NONE = { appDataSaves: 0, appDataHotBytes: 0, appDataColdBytes: 0 };
+
+  it("shows how many there are, and the three sizes as bytes", () => {
+    status.value = withCounts(["appdata"], SAVES);
+    renderCard();
+    expect(figure("saves")?.textContent).toBe("12");
+    expect(figure("small saves")?.textContent).toBe("2.0 MB");
+    expect(figure("large/idle saves")?.textContent).toBe("5.0 MB");
+    expect(figure("small saves limit")?.textContent).toBe("100.0 MB");
+  });
+
+  it("shows the saves of a server that has app data on and none yet", () => {
+    status.value = withCounts(["appdata"], NONE);
+    renderCard();
+    expect(figure("saves")?.textContent).toBe("0");
+  });
+
+  it("shows the saves left on a server that turned app data off", () => {
+    status.value = withCounts([], SAVES);
+    renderCard();
+    expect(figure("saves")?.textContent).toBe("12");
+  });
+
+  it("leaves out the zeros of a server with app data off, its limit of nothing included", () => {
+    status.value = withCounts([], { ...NONE, appDataHotLimitBytes: 0 });
+    renderCard();
+    expect(screen.queryByText(/saves/)).toBeNull();
+  });
+
+  it("warns of small saves near their limit", () => {
+    status.value = withCounts(["appdata"], { ...SAVES, appDataHotBytes: 95 * MB });
+    renderCard();
+    expect(screen.getByText("small saves 5.0 MB left")).toBeTruthy();
+    expect(figure("small saves")?.className).toContain("text-status-warn");
+    expect(figure("large/idle saves")?.className).not.toContain("text-status-warn");
+  });
+
+  it("counts large and idle saves toward the storage limit", () => {
+    status.value = withCounts(["appdata"], {
+      ...SAVES,
+      mediaBytes: 4 * MB,
+      mediaLimitBytes: 10 * MB,
+    });
+    renderCard();
+    expect(screen.getByText("storage 1.0 MB left")).toBeTruthy();
+    expect(figure("media bytes")?.className).toContain("text-status-warn");
+    expect(figure("large/idle saves")?.className).toContain("text-status-warn");
   });
 });

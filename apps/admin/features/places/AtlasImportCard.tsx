@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Did, ErrorText, Field, Panel, StateWord } from "@/components/primitives";
 import { ApiError, describeApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { mediaRoom } from "@/features/dashboard";
+import { storageRoom } from "@/features/dashboard";
 import { useAdminStatus } from "@/features/servers";
 import { useWallet } from "@/features/wallet";
 import {
@@ -206,7 +206,7 @@ export function AtlasImportCard({
 }) {
   const { wallet } = useWallet();
   const status = useAdminStatus(origin).data;
-  const room = status ? mediaRoom(status.counts)?.room : undefined;
+  const room = status ? storageRoom(status.counts)?.room : undefined;
   const serverArea = serverCoverage.filter((prefix) => prefix !== "").join(", ");
 
   const [url, setUrl] = useState("");
@@ -795,7 +795,7 @@ export function AtlasImportCard({
 /**
  * How much the import downloads, set apart so the operator sees it before starting: a regional
  * volume's photos run to gigabytes, and that is where the hours go. `room` is what the server's
- * media limit leaves (`admin.status`), absent for a server without one: photos past it are left
+ * storage limit leaves (`admin.status`), absent for a server without one: photos past it are left
  * out by the server and counted on the run, so the operator is told before, not only after.
  */
 function ImportSize({
@@ -832,8 +832,8 @@ function ImportSize({
       </p>
       {importPhotos && room !== undefined && mediaBytes > room ? (
         <p className="mt-2 text-xs font-medium text-status-warn">
-          This server has {formatBytes(room)} of room left for media, so not every photo will fit.
-          The places still import; photos past the limit are left out and counted on the run, and
+          This server has {formatBytes(room)} of storage left, so not every photo will fit. The
+          places still import; photos past the limit are left out and counted on the run, and
           importing again once there is more room fetches only those.
         </p>
       ) : null}

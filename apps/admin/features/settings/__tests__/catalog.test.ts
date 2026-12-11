@@ -1,3 +1,4 @@
+import { MAX_APP_DATA_BYTES } from "@beaconsgg/protocol-types";
 import { describe, expect, it } from "vitest";
 import { CATALOG, entryFor, GROUPS, humanise, inferKind, OTHER } from "../catalog";
 import { setting } from "./fixtures";
@@ -54,6 +55,23 @@ describe("catalog", () => {
   it("has the write lock as a switch whose help says what a lock stops", () => {
     expect(CATALOG["writeLocked"]?.kind).toBe("boolean");
     expect(CATALOG["writeLocked"]?.help).toMatch(/players cannot make changes/i);
+  });
+
+  it("describes every app data setting, with a control for the editable ones", () => {
+    expect(entryFor(setting({ key: "appDataEnabled", value: false }))).toMatchObject({
+      group: "Capabilities",
+      kind: "boolean",
+    });
+    for (const key of ["appDataMaxBytes", "appDataAccountBytes", "appDataRetentionDays"]) {
+      expect(entryFor(setting({ key }))).toMatchObject({ group: "App data", kind: "number" });
+    }
+    expect(CATALOG["appDataMaxBytes"]?.help).toContain(String(MAX_APP_DATA_BYTES));
+    expect(CATALOG["appDataHotLimitBytes"]).toMatchObject({ group: "App data", kind: undefined });
+  });
+
+  it("says the storage limit covers saves as well as media", () => {
+    expect(CATALOG["mediaLimitBytes"]?.group).toBe("Media storage");
+    expect(CATALOG["mediaLimitBytes"]?.help).toMatch(/media and .* saves together/);
   });
 
   it("labels a known key from the catalog", () => {

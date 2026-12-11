@@ -38,7 +38,7 @@ import { useSettings } from "./useSettings";
 
 /**
  * The server configuration screen (the server's runtime settings spec, beacon.server
- * `doc/spec/runtime-settings.md` §5): the 42 editable settings with their provenance, and the 28
+ * `doc/spec/runtime-settings.md` §5): the editable settings with their provenance, and the
  * deploy-time fields read-only beside them, so one page answers both "what is this set to" and "why
  * can I not change it here". Below them, for the server's admins, the server's listing in the
  * directory.

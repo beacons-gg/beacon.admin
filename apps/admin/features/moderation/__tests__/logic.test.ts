@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   accountToBlock,
   afterResolve,
+  blockExceptions,
   casesOnlyFrom,
   closedBy,
   countOf,
@@ -16,6 +17,13 @@ import {
   targetKey,
 } from "../logic";
 import { OTHER_REPORTER, PLAYER, reportFixture, ROOM, SCOUT_OWNER } from "./fixtures";
+
+describe("blockExceptions", () => {
+  it("names what a block doesn't stop, only on a server that keeps saves", () => {
+    expect(blockExceptions(["media", "appdata"])).toMatch(/can still .* read and delete/);
+    expect(blockExceptions(["media"])).toBe("");
+  });
+});
 
 describe("grouping reports by target", () => {
   it("keys a target by its fields, whatever order they arrived in", () => {

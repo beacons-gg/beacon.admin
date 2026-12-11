@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { mediaRoom } from "@/features/dashboard";
+import { storageRoom, storageUsed } from "@/features/dashboard";
 import { useAdminStatus, useSingleServer } from "@/features/servers";
 import { formatBytes } from "@/lib/format";
 
@@ -52,7 +52,8 @@ function StatRibbonLoaded({ origin }: { origin: string }) {
     );
 
   const c = data.counts;
-  const room = mediaRoom(c, data.capabilities);
+  const room = storageRoom(c, data.capabilities);
+  const used = formatBytes(storageUsed(c));
   return (
     <div className="grid grid-cols-2 gap-px border-b bg-border sm:grid-cols-3 lg:grid-cols-5">
       <Tile label="Rooms" value={c.rooms.toLocaleString()} />
@@ -65,12 +66,8 @@ function StatRibbonLoaded({ origin }: { origin: string }) {
       {/* The wire field stays `snapshots`; the label follows the console's "runs" language. */}
       <Tile label="Runs" value={c.snapshots} />
       <Tile
-        label="Media store"
-        value={
-          room
-            ? `${formatBytes(c.mediaBytes)} of ${formatBytes(room.limit)}`
-            : formatBytes(c.mediaBytes)
-        }
+        label="File storage"
+        value={room ? `${used} of ${formatBytes(room.limit)}` : used}
         tone={room?.nearlyFull ? "warn" : undefined}
       />
     </div>

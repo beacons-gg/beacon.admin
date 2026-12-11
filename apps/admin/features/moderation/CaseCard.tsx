@@ -28,6 +28,8 @@ const NOTE_MAX = 500;
 export interface QueueContext {
   origin: string;
   wallet: Wallet;
+  /** What a block doesn't stop on this server (`blockExceptions`). */
+  exceptions: string;
   /** The newest `filedAt` of every report the queue has loaded. */
   loadedNewest: string | undefined;
   /** Block an account once; true when this call blocked it, false when it was blocked already. */
@@ -94,8 +96,18 @@ const ACTION_COPY: Record<
   },
 };
 
+/** What a block does to `did`, as a confirmation says it. */
+function BlockEffect({ did, exceptions }: { did: DidKey | undefined; exceptions: string }) {
+  return (
+    <>
+      The server refuses signed requests from <span className="font-mono break-all">{did}</span>{" "}
+      until an admin unblocks the account. {exceptions}
+    </>
+  );
+}
+
 /** The consequence a confirmation names for the action on `target`. */
-function consequence(target: ReportTarget, blockee: DidKey | undefined) {
+function consequence(target: ReportTarget, blockee: DidKey | undefined, exceptions: string) {
   switch (target.type) {
     case "room":
     case "item":
@@ -111,9 +123,8 @@ function consequence(target: ReportTarget, blockee: DidKey | undefined) {
     case "scout":
       return (
         <>
-          The server refuses every signed request from{" "}
-          <span className="font-mono break-all">{blockee}</span> until an admin unblocks the
-          account. The open reports on the player and on the player&apos;s scouts are then resolved.
+          <BlockEffect did={blockee} exceptions={exceptions} /> The open reports on the player and
+          on the player&apos;s scouts are then resolved.
         </>
       );
   }
@@ -131,7 +142,7 @@ interface PendingResolve {
  * so a report filed after the operator read them stays open.
  */
 export function CaseCard({ ctx, group }: { ctx: QueueContext; group: ReportCase }) {
-  const { origin, wallet } = ctx;
+  const { origin, wallet, exceptions } = ctx;
   const { target } = group;
   const [whole, setWhole] = useState<AdminReport[] | undefined>(undefined);
   const [note, setNote] = useState("");
@@ -253,10 +264,9 @@ export function CaseCard({ ctx, group }: { ctx: QueueContext; group: ReportCase 
                       busy={busy}
                       onConfirm={() => void blockReporter(r.reporter)}
                     >
-                      The server refuses every signed request from{" "}
-                      <span className="font-mono break-all">{r.reporter}</span> until an admin
-                      unblocks the account. The private note below becomes the block&apos;s reason.
-                      The reporter&apos;s reports stay open until you dismiss them.
+                      <BlockEffect did={r.reporter} exceptions={exceptions} /> The private note
+                      below becomes the block&apos;s reason. The reporter&apos;s reports stay open
+                      until you dismiss them.
                     </Confirm>
                   </span>
                 </div>
@@ -296,7 +306,7 @@ export function CaseCard({ ctx, group }: { ctx: QueueContext; group: ReportCase 
               busy={locked || noOwner}
               onConfirm={() => void run("actioned")}
             >
-              {consequence(target, blockee)}
+              {consequence(target, blockee, exceptions)}
             </Confirm>
           </div>
           {noOwner ? (

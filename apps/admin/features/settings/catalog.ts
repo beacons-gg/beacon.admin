@@ -75,6 +75,8 @@ export const GROUPS = [
   "Admission",
   "Capabilities",
   "Mailbox",
+  "App data",
+  "Reports",
   "Media",
   "Geocoding",
   "Places",
@@ -141,6 +143,9 @@ export const CATALOG: Record<string, SettingEntry> = {
   mediaEnabled: e("Capabilities", "Media", "boolean", {
     help: "Turning this on at runtime opens the routes, but snapshots and contributions keep the media handle they were built with until a restart.",
   }),
+  appDataEnabled: e("Capabilities", "App data", "boolean", {
+    help: "Private game saves for each player. A save is encrypted on the player's device, so no operator can read it.",
+  }),
   geocodeEnabled: e("Capabilities", "Geocoding", "boolean"),
   placesEnabled: e("Capabilities", "Places", "boolean"),
   placesContributionsEnabled: e("Capabilities", "Player contributions", "boolean", {
@@ -155,6 +160,29 @@ export const CATALOG: Record<string, SettingEntry> = {
   mailboxMaxBody: e("Mailbox", "Max body", "number", { unit: "bytes" }),
   mailboxSendMax: e("Mailbox", "Send rate", "number", { unit: "per window" }),
   mailboxSendWindowMs: e("Mailbox", "Send window", "number", { unit: "ms" }),
+
+  // --- App data: how much a player may keep, and for how long. -------------------------------
+  appDataMaxBytes: e("App data", "Max save size", "number", {
+    unit: "bytes",
+    help: "The largest save this server takes. At most 4194304 (4 MiB).",
+  }),
+  appDataAccountBytes: e("App data", "Per-account quota", "number", {
+    unit: "bytes",
+    help: "The total for one player's saves in every game.",
+  }),
+  appDataRetentionDays: e("App data", "Keep unused saves for", "number", {
+    unit: "days",
+    help: "A save that no game checks, reads or writes for this long is deleted. 0 keeps every save.",
+  }),
+  appDataHotLimitBytes: e("App data", "Small saves limit", undefined, {
+    help: "The most bytes of small saves in use (hot saves) that the database holds. Near the limit the server moves the ones unused for longest to its bucket. A server without a bucket refuses new saves at the limit.",
+  }),
+
+  // --- Reports. ------------------------------------------------------------------------------
+  reportRetentionSeconds: e("Reports", "Keep resolved reports for", "number", {
+    unit: "seconds",
+    help: "A resolved report is deleted this long after an admin resolved it. An open report stays.",
+  }),
 
   // --- Media budgets. ------------------------------------------------------------------------
   mediaMaxBytes: e("Media", "Max upload size", "number", {
@@ -214,6 +242,12 @@ export const CATALOG: Record<string, SettingEntry> = {
   databaseUrl: e("Database", "Database URL"),
   pgPoolSize: e("Database", "Postgres pool size"),
   maxNonces: e("Database", "Nonce log size"),
+  writerLockWaitMs: e("Database", "Writer lock wait", undefined, {
+    help: "How many milliseconds a starting server waits for another one on the same database to stop.",
+  }),
+  restoreDatabaseLimitBytes: e("Database", "Restore limit", undefined, {
+    help: "The most bytes a restore may load into the database.",
+  }),
   mnemonic: e("Server key", "Recovery phrase"),
   keyProvider: e("Server key", "Key provider"),
   keyFile: e("Server key", "Key file"),
@@ -221,6 +255,9 @@ export const CATALOG: Record<string, SettingEntry> = {
   corsOrigins: e("Access control", "CORS origins"),
   trustProxy: e("Access control", "Trust proxy"),
   admins: e("Access control", "Admin DIDs"),
+  backupPrivateEndpoints: e("Access control", "Backups to a private network", undefined, {
+    help: "Whether a backup or restore may use storage at a private address.",
+  }),
   mediaBackend: e("Media storage", "Backend"),
   mediaDir: e("Media storage", "Directory"),
   mediaS3Endpoint: e("Media storage", "S3 endpoint"),
@@ -230,6 +267,9 @@ export const CATALOG: Record<string, SettingEntry> = {
   mediaS3SecretAccessKey: e("Media storage", "S3 secret access key"),
   mediaS3ForcePathStyle: e("Media storage", "S3 path-style addressing"),
   mediaS3Prefix: e("Media storage", "S3 key prefix"),
+  mediaLimitBytes: e("Media storage", "Storage limit", undefined, {
+    help: "The most bytes of media and of large or idle game saves together.",
+  }),
   atlasStagingDir: e("Places data", "Atlas staging directory"),
   atlasVolumesDir: e("Places data", "Atlas volumes directory"),
   placesCellPrecision: e("Places data", "Cell precision", undefined, {
@@ -240,6 +280,7 @@ export const CATALOG: Record<string, SettingEntry> = {
   homeEnabled: e("Home page", "Serve the home page"),
   homeConsoleUrl: e("Home page", "Console link"),
   homeSiteUrl: e("Home page", "Site link"),
+  sourceUrl: e("Home page", "Source code link"),
   homeMapTiles: e("Home page", "Map tiles", undefined, {
     help: "Loaded by visitors' browsers, never by the server: the one thing the page fetches from elsewhere.",
   }),

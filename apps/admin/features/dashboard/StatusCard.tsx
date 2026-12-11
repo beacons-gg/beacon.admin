@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_DATA_CAPABILITY, type AdminStatus } from "@beaconsgg/protocol-types";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ToneBadge } from "@/components/primitives";
@@ -8,7 +9,7 @@ import { describeApiError } from "@/lib/api";
 import { formatBytes, formatUptime } from "@/lib/format";
 import { LockControl } from "@/features/lock";
 import { serverLabel, useAdminStatus, type SavedServer } from "@/features/servers";
-import { mediaRoom } from "./mediaRoom";
+import { smallSavesRoom, storageRoom } from "./storageRoom";
 
 /** Renames only — the render falls back to the raw key for everything else. */
 const COUNT_LABELS: Record<string, string> = {
@@ -16,17 +17,31 @@ const COUNT_LABELS: Record<string, string> = {
   conflictsPending: "conflicts",
   mediaObjects: "media",
   mediaBytes: "media bytes",
-  mediaLimitBytes: "media limit",
+  mediaLimitBytes: "storage limit",
   mediaUnreviewed: "unreviewed",
   accessPending: "to join",
   reportsOpen: "open reports",
+  appDataSaves: "saves",
+  appDataHotBytes: "small saves",
+  appDataColdBytes: "large/idle saves",
+  appDataHotLimitBytes: "small saves limit",
 };
 
 /** The counts that are sizes, shown as bytes. */
-const BYTES = new Set(["mediaBytes", "mediaLimitBytes"]);
+const BYTES = new Set([
+  "mediaBytes",
+  "mediaLimitBytes",
+  "appDataHotBytes",
+  "appDataColdBytes",
+  "appDataHotLimitBytes",
+]);
 
 /** The counts that are work waiting for the operator: the only ones a colour can mean something on. */
 const WAITING = new Set(["conflictsPending", "mediaUnreviewed", "accessPending", "reportsOpen"]);
+
+/** Whether the saves are worth showing: a server with app data off and none stored sends zeros. */
+const showsSaves = ({ capabilities, counts }: AdminStatus) =>
+  capabilities.includes(APP_DATA_CAPABILITY) || (counts.appDataSaves ?? 0) > 0;
 
 /** A coverage list as words: the empty prefix is everywhere. */
 const formatCoverage = (coverage: readonly string[]) =>
@@ -98,7 +113,14 @@ export function VisitorCard({ server }: { server: SavedServer }) {
 /** One server's `admin.status` card: identity facts, live uptime, and the operational counts. */
 export function StatusCard({ server }: { server: SavedServer }) {
   const { data, error, isLoading } = useAdminStatus(server.origin);
-  const room = data ? mediaRoom(data.counts, data.capabilities) : undefined;
+  const storage = data ? storageRoom(data.counts, data.capabilities) : undefined;
+  const smallSaves = data ? smallSavesRoom(data.counts, data.capabilities) : undefined;
+  /** The counts that fill a limit, each with whether that limit is nearly reached. */
+  const filling: Record<string, boolean | undefined> = {
+    mediaBytes: storage?.nearlyFull,
+    appDataColdBytes: storage?.nearlyFull,
+    appDataHotBytes: smallSaves?.nearlyFull,
+  };
 
   return (
     <section className="overflow-hidden rounded-lg border bg-card">
@@ -161,26 +183,28 @@ export function StatusCard({ server }: { server: SavedServer }) {
             {data.counts.mediaUnreviewed > 0 ? (
               <ToneBadge tone="warn">{data.counts.mediaUnreviewed} media to review</ToneBadge>
             ) : null}
-            {room?.nearlyFull ? (
+            {storage?.nearlyFull ? (
               <ToneBadge tone="warn">
-                media {room.room > 0 ? `${formatBytes(room.room)} left` : "full"}
+                storage {storage.room > 0 ? `${formatBytes(storage.room)} left` : "full"}
+              </ToneBadge>
+            ) : null}
+            {smallSaves?.nearlyFull ? (
+              <ToneBadge tone="warn">
+                small saves {smallSaves.room > 0 ? `${formatBytes(smallSaves.room)} left` : "full"}
               </ToneBadge>
             ) : null}
           </div>
           <dl className="-mr-px -mb-px grid grid-cols-3 border-t sm:grid-cols-4">
             {/* Optional counts (a limit the server does not set) are absent, not zero. */}
             {Object.entries(data.counts).flatMap(([key, value]) =>
-              value === undefined
+              value === undefined || (key.startsWith("appData") && !showsSaves(data))
                 ? []
                 : [
                     <Figure
                       key={key}
                       label={COUNT_LABELS[key] ?? key}
                       value={BYTES.has(key) ? formatBytes(value) : value.toLocaleString()}
-                      warn={
-                        (WAITING.has(key) && value > 0) ||
-                        (key === "mediaBytes" && !!room?.nearlyFull)
-                      }
+                      warn={value > 0 && (WAITING.has(key) || !!filling[key])}
                     />,
                   ],
             )}
