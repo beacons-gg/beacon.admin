@@ -38,6 +38,7 @@ describe("signedPost — the one signed-request shape", () => {
     const env = opEnvelopeSchema.parse(body);
     expect(env.op).toBe("admin.status");
     expect(env.actor).toBe(wallet.account.did);
+    expect(env.host).toBe("s.example");
     expect(verifyOp(env, Date.now()).ok).toBe(true);
   });
 

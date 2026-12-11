@@ -22,7 +22,7 @@ import { renewingClient } from "./session";
  * every feature already calls, over the SDK's `...OrThrow` calls, where any non-2xx is an
  * `ApiError`. The one request sent outside it is `uploadAtlas` (`features/places/api.ts`): its body
  * is an archive's raw bytes, which the SDK's JSON transport does not carry, so it signs through
- * `client.sign` and sends itself.
+ * `client.signFor` and sends itself.
  *
  * Every client here is wrapped by `renewingClient` (`lib/session.ts`): a request a server refused
  * because the wallet session ran out is sent again once the operator unlocks. `uploadAtlas` does the

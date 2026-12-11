@@ -6,7 +6,7 @@
 import { createWallet, sha256Base64url, verifyOp } from "@beaconsgg/identity";
 import { opEnvelopeSchema } from "@beaconsgg/protocol-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LOCKED, stubFetch } from "@/lib/__tests__/fetchStub";
+import { descriptorReply, LOCKED, stubFetch } from "@/lib/__tests__/fetchStub";
 import { importAtlas, queryPlaces, surveyAtlas, uploadAtlas } from "../api";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -63,7 +63,9 @@ describe("uploadAtlas", () => {
     let sentInit: RequestInit | undefined;
     vi.stubGlobal(
       "fetch",
-      vi.fn((_url: string, init: RequestInit) => {
+      vi.fn((url: string, init: RequestInit) => {
+        const descriptor = descriptorReply(url);
+        if (descriptor) return Promise.resolve(descriptor);
         sentInit = init;
         return Promise.resolve(new Response(JSON.stringify({ ok: false }), { status: 400 }));
       }),
@@ -76,6 +78,7 @@ describe("uploadAtlas", () => {
     const env = opEnvelopeSchema.parse(JSON.parse(atob(headers["x-beacon-op"]!)));
     expect(env).toMatchObject({
       op: "places.atlas.upload",
+      host: "s.example",
       params: { hash: await sha256Base64url(bytes), size: bytes.length },
     });
     expect(verifyOp(env, Date.now()).ok).toBe(true);

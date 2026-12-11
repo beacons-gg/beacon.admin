@@ -1,6 +1,7 @@
 import type { Wallet } from "@beaconsgg/identity";
 import { ulidSchema } from "@beaconsgg/protocol-types";
 import { z } from "zod";
+import type { SavedServer } from "@/features/servers/registry";
 import { client } from "@/lib/api";
 import { directoryHost } from "./config";
 
@@ -132,31 +133,32 @@ export function listingUrl(directory: string, host: string): string {
 }
 
 /**
- * Remove `host`'s listing from the directory, as an admin of the server.
+ * Remove `server`'s listing from the directory, as an admin of the server.
  *
  * 1. `POST .../challenge` issues a one-time nonce for the host.
- * 2. The wallet signs `admin.status` with params `{}` and that nonce as the envelope's own. The
- *    console's client signs with no game slug, as every admin op it sends.
+ * 2. The wallet signs `admin.status` for the server with params `{}` and that nonce as the envelope's
+ *    own. The console's client signs with no game slug, as every admin op it sends.
  * 3. `POST .../remove` with `{ envelope }`: the directory forwards the envelope to the server and
  *    deletes the listing when the server answers `200`.
  *
  * The nonce works once whatever happens next, so a retry starts again from the challenge.
  *
  * @throws {@link DirectoryError} with the directory's message for a refusal (`hosted`, `denied`,
- * `unreachable` and the rest), and when the directory can't be reached.
+ * `unreachable` and the rest), and when the directory can't be reached. An error of the client's own
+ * when the console can't reach the server to sign for it.
  */
 export async function removeListing(
   directory: string,
-  host: string,
+  server: Pick<SavedServer, "origin" | "host">,
   wallet: Wallet,
 ): Promise<void> {
-  const base = listingPath(host);
+  const base = listingPath(server.host);
   const challenge = await call(directory, `${base}/challenge`, { method: "POST" });
   if (!challenge.ok) throw refusal(directory, challenge.status, challenge.body);
   const issued = challengeSchema.safeParse(challenge.body);
   if (!issued.success) throw unreadable(directory);
 
-  const envelope = client.sign(wallet, {
+  const envelope = await client.signFor(server.origin, wallet, {
     op: "admin.status",
     params: {},
     nonce: issued.data.nonce,

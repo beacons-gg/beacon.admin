@@ -10,8 +10,9 @@ and import. The map shows every server at once. The server's admin API spec (bea
 accounts. The console holds a standard Beacon wallet **in the browser** and signs every admin
 request as an `OpEnvelope` through Beacon's shared client packages. Those packages are
 `@beaconsgg/identity` and `@beaconsgg/protocol-types`, the same code the game client ships. Each
-server independently checks the signer against its own `BEACON_ADMINS`. The Next server is a static
-shell with **no key, no custody and no API routes.**
+server independently checks the signer against its own `BEACON_ADMINS`. A request also names the
+server it is for when that server takes the name. The Next server is a static shell with **no key,
+no custody and no API routes.**
 
 ## Layout (routes thin; logic in features)
 
@@ -35,7 +36,9 @@ shell with **no key, no custody and no API routes.**
   - `servers/`: the server list, active-server selection and the "all servers" fan-out targets.
     Adding a server goes by origin: the console fetches and **verifies** the signed descriptor and
     then pins the server's identity, coverage and capabilities. The console keeps the address the
-    operator typed even when the descriptor names another host. The folder also holds the shared
+    operator typed even when the descriptor names another host. Requests to such an address don't
+    name their server, so a server that requires the name (`BEACON_REQUIRE_HOST`) refuses them. Add
+    that server by its own host. The folder also holds the shared
     gate that every signed surface renders behind. `useSingleServer` serves a one-box screen and
     `useAnyServer` a fan-out one. The gate asks for a saved server, the scope, an unlocked wallet
     and optionally an advertised capability. Each screen supplies only the clause that says why it
@@ -100,8 +103,8 @@ shell with **no key, no custody and no API routes.**
   - `directory/`: the **Server directory** card at the foot of the settings screen, shown only when
     the wallet is an admin of the server. The card says whether the directory lists the server
     (`GET <directory>/api/v1/servers/<host>`) and offers **Remove listing**. Removal asks the
-    directory for a one-time nonce. The console signs `admin.status` with params `{}` and that nonce
-    and sends the envelope to the directory. The directory forwards the envelope to the server's own
+    directory for a one-time nonce. The console signs `admin.status` for the server with params `{}`
+    and that nonce and sends the envelope to the directory. The directory forwards the envelope to the server's own
     `POST /admin/status`, and a `200` there proves the wallet is on `BEACON_ADMINS`. A listing that
     the hosting dashboard keeps is removed there instead, and the card shows the directory's
     message saying so. The directory address is a setting kept in this browser (below,

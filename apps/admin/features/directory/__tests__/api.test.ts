@@ -1,7 +1,13 @@
 import { createWallet, verifyOp } from "@beaconsgg/identity";
 import { opEnvelopeSchema } from "@beaconsgg/protocol-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DirectoryError, fetchListing, listingUrl, removeListing } from "../api";
+import {
+  describeDirectoryError,
+  DirectoryError,
+  fetchListing,
+  listingUrl,
+  removeListing,
+} from "../api";
 import { DEFAULT_DIRECTORY, directoryOrigin } from "../config";
 import { directoryReplies, HOSTED, NONCE } from "./fixtures";
 
@@ -9,6 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const DIRECTORY = DEFAULT_DIRECTORY;
 const HOST = "alpha.example";
+const SERVER = { origin: `https://${HOST}`, host: HOST };
 const BASE = `${DIRECTORY}/api/v1/servers/${HOST}`;
 const wallet = createWallet();
 
@@ -28,7 +35,8 @@ describe("removeListing", () => {
       [{ ok: true, nonce: NONCE, expiresAt: "2026-11-17T12:10:00.000Z" }, 201],
       [{ ok: true, removed: true }, 200],
     ]);
-    await expect(removeListing(DIRECTORY, "Alpha.Example", wallet)).resolves.toBeUndefined();
+    const server = { ...SERVER, host: "Alpha.Example" };
+    await expect(removeListing(DIRECTORY, server, wallet)).resolves.toBeUndefined();
 
     const [challenge, remove] = sent();
     expect(challenge).toMatchObject({ url: `${BASE}/challenge`, method: "POST", body: undefined });
@@ -40,6 +48,7 @@ describe("removeListing", () => {
     expect(env.op).toBe("admin.status");
     expect(env.params).toEqual({});
     expect(env.nonce).toBe(NONCE);
+    expect(env.host).toBe(HOST);
     expect(env.actor).toBe(wallet.account.did);
     expect(env).not.toHaveProperty("game");
     expect(verifyOp(env).ok).toBe(true);
@@ -47,7 +56,7 @@ describe("removeListing", () => {
 
   it("stops at a hosted listing with the directory's own sentence", async () => {
     const sent = directoryReplies([[HOSTED, 409]]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.code).toBe("hosted");
     expect(err.message).toBe(HOSTED.message);
     expect(sent()).toHaveLength(1);
@@ -59,14 +68,14 @@ describe("removeListing", () => {
       [{ ok: true, nonce: NONCE, expiresAt: "2026-11-17T12:10:00.000Z" }, 201],
       [{ ok: false, error: "denied", message }, 403],
     ]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.code).toBe("denied");
     expect(err.message).toBe(message);
   });
 
   it("names the directory in use when it words the hosted refusal itself", async () => {
     directoryReplies([[{ ok: false, error: "hosted" }, 409]]);
-    const err = await failure(removeListing("https://dir.example", HOST, wallet));
+    const err = await failure(removeListing("https://dir.example", SERVER, wallet));
     expect(err.message).toContain("List on dir.example");
   });
 
@@ -75,7 +84,7 @@ describe("removeListing", () => {
       [{ ok: true, nonce: NONCE, expiresAt: "2026-11-17T12:10:00.000Z" }, 201],
       [{ ok: false, error: "denied" }, 403],
     ]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.message).toMatch(/not one of its admins.*BEACON_ADMINS/);
   });
 
@@ -85,7 +94,7 @@ describe("removeListing", () => {
       [{ ok: true, nonce: NONCE, expiresAt: "2026-11-17T12:10:00.000Z" }, 201],
       [{ ok: false, error: "unreachable", message }, 502],
     ]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.code).toBe("unreachable");
     expect(err.message).toBe(message);
   });
@@ -93,21 +102,40 @@ describe("removeListing", () => {
   it("says when the directory itself can't be reached, and signs nothing", async () => {
     const fetch = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
     vi.stubGlobal("fetch", fetch);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.code).toBe("network");
     expect(err.message).toMatch(/could not reach the directory at beacons\.gg/);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("stops when the console can't reach the server to sign for it", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        asked.push(url);
+        return url.startsWith(DIRECTORY)
+          ? Promise.resolve(
+              Response.json({ ok: true, nonce: NONCE, expiresAt: "2026-11-17T12:10:00.000Z" }),
+            )
+          : Promise.reject(new TypeError("Failed to fetch"));
+      }),
+    );
+    const down = { origin: "https://down.example", host: "down.example" };
+    const err = await removeListing(DIRECTORY, down, wallet).catch((e: unknown) => e);
+    expect(describeDirectoryError(err)).toMatch(/down\.example/);
+    expect(asked.some((url) => url.endsWith("/remove"))).toBe(false);
+  });
+
   it("names the status of an answer that is not the directory's", async () => {
     directoryReplies([["<html>Bad gateway</html>", 504]]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.message).toMatch(/status 504/);
   });
 
   it("refuses a challenge it can't read before signing", async () => {
     const sent = directoryReplies([[{ ok: true }, 201]]);
-    const err = await failure(removeListing(DIRECTORY, HOST, wallet));
+    const err = await failure(removeListing(DIRECTORY, SERVER, wallet));
     expect(err.code).toBe("unreadable");
     expect(sent()).toHaveLength(1);
   });
