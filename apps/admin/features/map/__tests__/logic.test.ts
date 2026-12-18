@@ -16,9 +16,9 @@ import {
   toFeatureCollections,
   viewCells,
   type PointFeature,
-  type RoomTypeLabels,
   type ServerMapData,
 } from "../logic";
+import type { RoomTypeLabels } from "@/features/games/roomTypes";
 
 const SEATTLE = { minLat: 47.6, minLng: -122.34, maxLat: 47.62, maxLng: -122.32 };
 

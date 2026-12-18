@@ -9,7 +9,6 @@ import {
   countOf,
   groupByTarget,
   latestBy,
-  inline,
   omittedFields,
   policySummary,
   resolveParams,
@@ -76,17 +75,6 @@ describe("reading a snapshot", () => {
     expect(omittedFields(snapshot)).toEqual(["policy", "name"]);
     expect(omittedFields({ type: "quest" })).toEqual([]);
     expect(snapshotFields(snapshot)).toEqual({ type: "quest" });
-  });
-
-  it("shows a value as one line of text, cutting long JSON short", () => {
-    expect(inline("<b>hi</b>")).toBe("<b>hi</b>");
-    expect(inline(3)).toBe("3");
-    expect(inline(false)).toBe("false");
-    expect(inline(null)).toBeUndefined();
-    expect(inline({ a: 1 })).toBe('{"a":1}');
-    const long = inline({ text: "x".repeat(500) });
-    expect(long?.length).toBe(160);
-    expect(long?.endsWith("…")).toBe(true);
   });
 
   it("sums a room policy up as its type and its ops", () => {

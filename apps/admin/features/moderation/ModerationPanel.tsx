@@ -1,6 +1,7 @@
 "use client";
 
 import type { DidKey } from "@beaconsgg/protocol-types";
+import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Did } from "@/components/primitives";
 import { describeApiError } from "@/lib/api";
 import { removeMedia } from "@/features/media";
+import { roomHref } from "@/lib/rooms";
 import { ActiveServerLine, GateNotice, useSingleServer } from "@/features/servers";
 import { useWallet } from "@/features/wallet";
 import { blocklistAdd, blocklistFetch, blocklistKey, blocklistRemove, removeRoom } from "./api";
@@ -178,6 +180,7 @@ function RemoveTools({ origin }: { origin: string }) {
         label="Room id (unique@host)"
         placeholder="01J…@beacon.example"
         run={(target, reason) => removeRoom(origin, wallet!, target, reason)}
+        view={(target) => roomHref(origin, target)}
         note="Rides the engine's normal close path — watchers get the standard closed/gone events."
       />
       <RemoveTool
@@ -197,12 +200,15 @@ function RemoveTool({
   placeholder,
   note,
   run,
+  view,
 }: {
   title: string;
   label: string;
   placeholder: string;
   note: string;
   run: (target: string, reason: string | undefined) => Promise<boolean>;
+  /** Where the target can be looked at before it is removed, when the console has a screen for it. */
+  view?: (target: string) => string;
 }) {
   const [target, setTarget] = useState("");
   const [reason, setReason] = useState("");
@@ -246,6 +252,14 @@ function RemoveTool({
             placeholder="optional"
           />
         </div>
+        {/* Not prefetched: the address changes with every character typed. */}
+        {view && target.trim() ? (
+          <Button asChild variant="outline" className="mr-2">
+            <Link href={view(target.trim())} prefetch={false}>
+              View
+            </Link>
+          </Button>
+        ) : null}
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" disabled={!target.trim()}>

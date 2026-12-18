@@ -18,14 +18,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -46,7 +38,7 @@ import {
 } from "@/features/servers";
 import { removeMedia, reviewMedia } from "./api";
 import { runBulk } from "./bulk";
-import { mediaUrl } from "./url";
+import { ImagePreview } from "./ImagePreview";
 import { useProfile } from "./useProfile";
 import { useMediaList, type MediaFilters, type MediaSort } from "./useMediaList";
 
@@ -372,49 +364,9 @@ export function OwnerLabel({
   return <Did value={did} />;
 }
 
-/**
- * A 16:9 content-addressed thumbnail (most uploads are 16:9): the image for `image/*` (public GET),
- * click-to-open a full-size preview dialog; an icon otherwise or on load error.
- */
+/** An item's 16:9 thumbnail, or an icon for a file that is no image or doesn't load. */
 function Thumb({ origin, item }: { origin: string; item: MediaListItem }) {
-  const [failed, setFailed] = useState(false);
-  const src = mediaUrl(origin, item.hash);
-  const isImage = item.type.startsWith("image/");
-  if (isImage && !failed)
-    return (
-      <Dialog>
-        <DialogTrigger asChild>
-          {/* A plain <img>, not next/image: the src is content-addressed on an arbitrary remote server
-              (no Next image loader/domain allowlist applies), and the bytes are immutable + cache-immortal. */}
-          <button
-            type="button"
-            className="block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md bg-muted"
-          >
-            <img
-              src={src}
-              alt=""
-              loading="lazy"
-              onError={() => setFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          </button>
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="truncate font-mono text-sm">{item.hash}</DialogTitle>
-            <DialogDescription>
-              {item.type} · {formatBytes(item.size)}
-            </DialogDescription>
-          </DialogHeader>
-          <img
-            src={src}
-            alt=""
-            className="max-h-[75vh] w-full rounded-md bg-muted object-contain"
-          />
-        </DialogContent>
-      </Dialog>
-    );
-  return (
+  const icon = (
     <div className="flex aspect-video w-full items-center justify-center rounded-md bg-muted text-muted-foreground">
       {item.type.startsWith("audio/") ? (
         <FileAudioIcon className="size-8" />
@@ -422,6 +374,15 @@ function Thumb({ origin, item }: { origin: string; item: MediaListItem }) {
         <ImageOffIcon className="size-8" />
       )}
     </div>
+  );
+  if (!item.type.startsWith("image/")) return icon;
+  return (
+    <ImagePreview
+      origin={origin}
+      hash={item.hash}
+      description={`${item.type} · ${formatBytes(item.size)}`}
+      fallback={icon}
+    />
   );
 }
 

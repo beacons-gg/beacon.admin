@@ -14,7 +14,10 @@ const known = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock("../../servers/ServersProvider", () => ({ useServers: () => known.value }));
 const role = vi.hoisted(() => ({ value: "unknown" }));
 vi.mock("../../servers/roles", () => ({
-  useServerRoles: () => ({ mayAdmin: () => role.value !== "notAdmin" }),
+  useServerRoles: () => ({
+    mayAdmin: () => role.value !== "notAdmin",
+    roleOf: () => role.value,
+  }),
 }));
 vi.mock("@/features/wallet", () => ({ useWallet: () => ({ wallet: WALLET }) }));
 vi.mock("@/features/moderation", () => ({ removeRoom: vi.fn() }));
@@ -71,6 +74,24 @@ describe("InspectPanel's room removal", () => {
     show([], [], []);
     expect(screen.queryByRole("button", { name: /Remove room/ })).toBeNull();
     expect(screen.getByText(/no longer saved/)).toBeTruthy();
+  });
+});
+
+describe("InspectPanel's link to the room screen", () => {
+  const link = () => screen.queryByRole("link", { name: "View room" });
+
+  it("shows only once the server says the wallet is an admin", () => {
+    for (const value of ["unknown", "notAdmin"]) {
+      role.value = value;
+      show([], []);
+      expect(link()).toBeNull();
+    }
+    role.value = "admin";
+    show([], []);
+    role.value = "unknown";
+    expect(link()?.getAttribute("href")).toBe(
+      "/room?server=https%3A%2F%2Fa.example&id=r%40a.example",
+    );
   });
 });
 

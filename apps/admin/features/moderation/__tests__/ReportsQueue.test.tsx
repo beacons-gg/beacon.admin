@@ -174,6 +174,23 @@ describe("the open reports", () => {
     });
   });
 
+  it("links a reported room, and a reported item in its room, to the room screen", async () => {
+    serve([
+      reportFixture({ target: room }),
+      reportFixture({ target: { type: "item", room: ROOM, unique: "sword" } }),
+      reportFixture({ target: { type: "player", did: PLAYER } }),
+    ]);
+    renderPanel();
+    const link = async (text: string) =>
+      within(await caseFor(text))
+        .queryByRole("link", { name: "View room" })
+        ?.getAttribute("href");
+    const address = `/room?${new URLSearchParams({ server: SERVER.origin, id: ROOM })}`;
+    expect(await link("Room")).toBe(address);
+    expect(await link("Item")).toBe(`${address}&item=sword`);
+    expect(await link("Player")).toBeUndefined();
+  });
+
   it("offers the one action REPORT_ACTION_FOR names for each target", async () => {
     serve([
       reportFixture({ target: room }),

@@ -5,6 +5,7 @@ export { ServerRolesProvider, useServerRoles } from "./roles";
 export type { ServerRoles } from "./roles";
 export type { ServerRole } from "./role";
 export type { SavedServer } from "./registry";
+export { AdminOnly } from "./AdminOnly";
 export { AddServerForm } from "./AddServerForm";
 export { ServersPanel } from "./ServersPanel";
 export { ActiveServerLine, GateNotice, ServerLine } from "./GateNotice";

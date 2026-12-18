@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { MediaCredit } from "@beaconsgg/protocol-types";
 import { toast } from "sonner";
@@ -7,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Did, ErrorText, Field, Panel, ToneBadge } from "@/components/primitives";
 import { describeApiError } from "@/lib/api";
+import { NO_GAME } from "@/features/games/roomTypes";
 import { OwnerLabel } from "@/features/media";
 import { removeRoom } from "@/features/moderation";
 import { ImageStrip, PlaceDescriptor, type PlaceImage } from "@/features/places";
+import { roomHref } from "@/lib/rooms";
 import { trustRefusal, useServerRoles, useServers } from "@/features/servers";
 import { useWallet } from "@/features/wallet";
 import type { RoomCard } from "./api";
@@ -22,7 +25,8 @@ export type Inspect = PointFeature["properties"];
  * holder of the map feature's `@/features/moderation` dependency). Removal and the pointers to the
  * admin screens show only when the wallet may be an admin of the item's server: a visitor sees the
  * item and nothing to act on. A room also shows its game and
- * what it lets other games do, from the full room record. Places route to the Places
+ * what it lets other games do, from the full room record, and links its admins to the rest of that
+ * record on the room's own screen. Places route to the Places
  * page for curation; scouts expire on their own TTL.
  */
 export function InspectPanel({
@@ -61,7 +65,8 @@ export function InspectPanel({
 }) {
   const { wallet } = useWallet();
   const known = useServers();
-  const admin = useServerRoles().mayAdmin(inspect.origin);
+  const roles = useServerRoles();
+  const admin = roles.mayAdmin(inspect.origin);
   // Removal is a signed admin request to the room's server: never to one whose identity changed, hasn't
   // been checked yet, or is no longer saved. The map still shows its rooms; it won't act on them.
   const saved = known.servers.find((s) => s.origin === inspect.origin);
@@ -107,6 +112,12 @@ export function InspectPanel({
         <Did value={inspect.id} />
       </div>
       {isRoom ? <RoomGame origin={inspect.origin} room={room} error={roomError} /> : null}
+      {/* The room's whole record is for its admins, so the link waits for the server to say so. */}
+      {isRoom && roles.roleOf(inspect.origin) === "admin" ? (
+        <Button asChild variant="outline" size="sm" className="mt-3">
+          <Link href={roomHref(inspect.origin, inspect.id)}>View room</Link>
+        </Button>
+      ) : null}
       <ImageStrip images={images} size="sm" className="mt-2 gap-2" />
       <PlaceDescriptor
         description={description}
@@ -195,7 +206,7 @@ function RoomGame({
         </>
       ) : null}
       <dt className="text-muted-foreground">Game</dt>
-      <dd>{room.game ? <span className="font-mono">{room.game}</span> : "None listed"}</dd>
+      <dd>{room.game ? <span className="font-mono">{room.game}</span> : NO_GAME}</dd>
       <dt className="text-muted-foreground">Other games</dt>
       <dd>
         {opened.length === 0 ? (

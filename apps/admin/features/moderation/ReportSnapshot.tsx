@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReportSnapshot as Snapshot, ReportTarget } from "@beaconsgg/protocol-types";
-import { useState, type ReactNode } from "react";
-import { Facts } from "@/components/primitives";
-import { formatBytes } from "@/lib/format";
+import type { ReactNode } from "react";
+import { Facts, RawJson } from "@/components/primitives";
+import { formatBytes, formatLatLng, inline } from "@/lib/format";
 import { mediaUrl, OwnerLabel } from "@/features/media";
-import { formatLatLng, inline, omittedFields, policySummary, snapshotFields } from "./logic";
+import { omittedFields, policySummary, snapshotFields } from "./logic";
 
 type Rows = [string, ReactNode | undefined][];
 
@@ -96,7 +96,6 @@ export function ReportSnapshot({
 }) {
   const fields = snapshotFields(snapshot);
   const omitted = omittedFields(snapshot);
-  const [open, setOpen] = useState(false);
   return (
     <div className="space-y-2">
       {target.type === "media" ? (
@@ -114,15 +113,7 @@ export function ReportSnapshot({
       ) : (
         <>
           <Facts title="Snapshot" rows={rows(origin, target, fields)} />
-          <details className="text-xs" onToggle={(e) => setOpen(e.currentTarget.open)}>
-            <summary className="cursor-pointer text-muted-foreground">Whole snapshot</summary>
-            {/* Only while open: a snapshot holds up to 64 KB, and most cases are never expanded. */}
-            {open ? (
-              <pre className="mt-1 max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
-                {JSON.stringify(fields, null, 2)}
-              </pre>
-            ) : null}
-          </details>
+          <RawJson summary="Whole snapshot" value={fields} />
         </>
       )}
       {omitted.length > 0 ? (

@@ -1,11 +1,11 @@
-import type { RoomTypeName } from "@beaconsgg/admin-plugin";
 import { cellsForView, type BBox } from "@beaconsgg/geo";
 import {
-  ANY_GAME,
   type DiscoveryResponse,
   type PlaceSummary,
   type ScoutSummary,
 } from "@beaconsgg/protocol-types";
+import { NO_GAME, roomTypeName, type RoomTypeLabels } from "@/features/games/roomTypes";
+import { otherGamesIn } from "@/lib/rooms";
 import type { RoomCard } from "./api";
 
 /**
@@ -89,12 +89,6 @@ const ROOM_PALETTE = [
 export type RoomGroup = "game" | "type";
 export const ROOM_GROUPS: readonly RoomGroup[] = ["game", "type"];
 
-/** The game plugins' names for their room types: `game → type → label and colour`. */
-export type RoomTypeLabels = ReadonlyMap<string, Readonly<Record<string, RoomTypeName>>>;
-
-/** The label of the game of anything that lists none. */
-const NO_GAME = "None listed";
-
 /**
  * The key of a marker's game or room type. Two games may use one word for different things, so a
  * type belongs to its game: one game's `jar` and another game's `jar` are two types.
@@ -103,16 +97,6 @@ export function groupKey(p: Pick<Props, "game" | "roomType">, by: RoomGroup): st
   return JSON.stringify(by === "game" ? (p.game ?? null) : [p.game ?? null, p.roomType ?? ""]);
 }
 type Props = PointFeature["properties"];
-
-/** A game plugin's name for one of its room types, if it gives one. The type is a server's string. */
-function pluginName(
-  game: string | undefined,
-  type: string,
-  labels: RoomTypeLabels,
-): RoomTypeName | undefined {
-  const names = game === undefined ? undefined : labels.get(game);
-  return names && Object.hasOwn(names, type) ? names[type] : undefined;
-}
 
 /** Palette picks for `keys`, each a different colour while the palette lasts. `fixed` are kept. */
 function assignColors(
@@ -168,7 +152,7 @@ function groupRooms(
     if (p.kind !== "room") continue;
     const key = groupKey(p, "type");
     tally("type", key, `${p.title} · ${p.game ?? NO_GAME}`);
-    const color = pluginName(p.game, p.roomType ?? "", labels)?.color;
+    const color = roomTypeName(p.game, p.roomType ?? "", labels)?.color;
     if (color) named.set(key, color);
   }
   const colors = {
@@ -278,10 +262,9 @@ export interface OpenedOp {
  */
 export function openedOps(room: Pick<RoomCard, "game" | "policy">): OpenedOp[] {
   return Object.entries(room.policy.ops)
-    .flatMap(([op, { games = [] }]): OpenedOp[] => {
-      if (games.includes(ANY_GAME)) return [{ op, games: "any" }];
-      const others = games.filter((g) => g !== room.game);
-      return others.length > 0 ? [{ op, games: others }] : [];
+    .flatMap(([op, rule]): OpenedOp[] => {
+      const games = otherGamesIn(rule.games, room.game);
+      return games.length > 0 ? [{ op, games }] : [];
     })
     .sort((a, b) => a.op.localeCompare(b.op));
 }
@@ -366,7 +349,7 @@ export function toFeatureCollections(
         color,
         KIND_COLORS.room, // groupRooms fills it, once every room in view is known
         o.id,
-        pluginName(o.game, o.type, labels)?.label || o.type,
+        roomTypeName(o.game, o.type, labels)?.label || o.type,
         subtitle,
         o.location.lng,
         o.location.lat,

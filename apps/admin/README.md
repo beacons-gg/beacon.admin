@@ -76,9 +76,19 @@ no custody and no API routes.**
     servers by viewport cells (`cellsForView`), which are coarsened automatically and bounded by
     cost. Rooms filter and color by the games and room types in view. A game plugin may name its
     room types, and none is needed. Each server has its own stroke color, and a click on a room
-    opens an inspector with room removal. The map makes only public reads, so the map works without
+    opens an inspector with room removal. The inspector links the server's admins to the room's own
+    screen. The map makes only public reads, so the map works without
     an unlocked wallet. The map uses OSM raster tiles by default and persists a custom style URL. No
     style ever needs a token.
+  - `rooms/`: the **read-only** screen of one room at `/room?server=<origin>&id=<room id>`. Adding
+    `&item=<unique>` shows one item first. The screen shows the room's items and reward pools with
+    their pictures and the game's own fields. The players, phases, rules and reactions follow. Explore's
+    inspector, the report queue and the remove-a-room tool link to the screen. Any game's room reads
+    without a plugin. The public `GET /rooms/:id` refuses nobody, so the console holds the
+    gate. `AdminOnly` (in `servers/`) shows nothing until the server has answered
+    `admin.status` for the wallet, and the room is read only then. Only a saved server is asked.
+    Pictures and sounds load from that server alone. An item can name any host, and loading from one
+    would give that host the admin's IP address.
   - `moderation/`: the durable blocklist (block and unblock with reasons; entries seeded from
     `BEACON_BLOCKLIST` are labeled), and the remove-room / remove-media tools. One server at a
     time, wallet required. The **report queue** groups players' open reports by target and shows

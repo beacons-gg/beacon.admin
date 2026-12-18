@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarEmoji, formatRunDuration } from "../format";
+import { avatarEmoji, formatRunDuration, inline } from "../format";
 
 describe("formatRunDuration", () => {
   const startedAt = "2026-11-08T10:00:01.000Z";
@@ -27,5 +27,18 @@ describe("avatarEmoji", () => {
     expect(avatarEmoji("🦊")).toBe("");
     expect(avatarEmoji("")).toBe("");
     expect(avatarEmoji(undefined)).toBe("");
+  });
+});
+
+describe("inline", () => {
+  it("shows a value as one line of text, cutting long JSON short", () => {
+    expect(inline("<b>hi</b>")).toBe("<b>hi</b>");
+    expect(inline(3)).toBe("3");
+    expect(inline(false)).toBe("false");
+    expect(inline(null)).toBeUndefined();
+    expect(inline({ a: 1 })).toBe('{"a":1}');
+    const long = inline({ text: "x".repeat(500) });
+    expect(long?.length).toBe(160);
+    expect(long?.endsWith("…")).toBe(true);
   });
 });
