@@ -126,25 +126,46 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+/**
+ * Screens other screens link to, which the sidebar doesn't list. Each opens what its address names,
+ * such as a room, on the server its address names rather than the one chosen in the sidebar.
+ */
+const LINKED: readonly Pick<NavItem, "href" | "label" | "lead">[] = [
+  {
+    href: "/room",
+    label: "Room",
+    lead: "One room as its server holds it: the items, players, timing, rules and reactions.",
+  },
+];
+
+const SCREENS = [...NAV.flatMap((g) => g.items), ...LINKED];
+
 /** Longest-prefix match so nested routes (e.g. /places/:id) still light their nav item + title. */
 export function activeHref(pathname: string): string {
-  const all = NAV.flatMap((g) => g.items.map((i) => i.href));
-  const matches = all.filter((h) => (h === "/" ? pathname === "/" : pathname.startsWith(h)));
+  const matches = SCREENS.map((i) => i.href).filter(
+    (h) => pathname === h || pathname.startsWith(`${h}/`),
+  );
   return matches.sort((a, b) => b.length - a.length)[0] ?? pathname;
 }
 
 export function leadForPath(pathname: string): string | undefined {
   const href = activeHref(pathname);
-  return NAV.flatMap((g) => g.items).find((i) => i.href === href)?.lead;
+  return SCREENS.find((i) => i.href === href)?.lead;
 }
 
 /** Whether the path is one of the console's screens (a 404 is not, and gets no title of its own). */
 export function isScreen(pathname: string): boolean {
   const href = activeHref(pathname);
-  return NAV.some((g) => g.items.some((i) => i.href === href));
+  return SCREENS.some((i) => i.href === href);
 }
 
 export function titleForPath(pathname: string): string {
   const href = activeHref(pathname);
-  return NAV.flatMap((g) => g.items).find((i) => i.href === href)?.label ?? "Beacon";
+  return SCREENS.find((i) => i.href === href)?.label ?? "Beacon";
+}
+
+/** Whether the screen works on the sidebar's scope, rather than on a server its address names. */
+export function followsScope(pathname: string): boolean {
+  const href = activeHref(pathname);
+  return !LINKED.some((i) => i.href === href);
 }

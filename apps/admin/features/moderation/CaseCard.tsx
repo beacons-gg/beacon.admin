@@ -8,12 +8,14 @@ import {
   type DidKey,
   type ReportTarget,
 } from "@beaconsgg/protocol-types";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Confirm, ErrorText, Field, ToneBadge } from "@/components/primitives";
 import { OwnerLabel, removeMedia } from "@/features/media";
+import { roomHref } from "@/lib/rooms";
 import { removeRoom, wholeCase } from "./api";
 import { accountToBlock, countOf, latestBy, resolveParams, type ReportCase } from "./logic";
 import { ReportSnapshot } from "./ReportSnapshot";
@@ -234,11 +236,26 @@ export function CaseCard({ ctx, group }: { ctx: QueueContext; group: ReportCase 
             {whole ? ", every open report on this target" : ""}
           </p>
         </div>
-        {whole ? null : (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void openCase()}>
-            Load every report
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {target.type === "room" || target.type === "item" ? (
+            <Button asChild size="sm" variant="outline">
+              <Link
+                href={roomHref(
+                  origin,
+                  target.room,
+                  target.type === "item" ? target.unique : undefined,
+                )}
+              >
+                View room
+              </Link>
+            </Button>
+          ) : null}
+          {whole ? null : (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void openCase()}>
+              Load every report
+            </Button>
+          )}
+        </div>
       </header>
 
       {newest === undefined ? (

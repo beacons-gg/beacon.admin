@@ -1,6 +1,7 @@
-import type { GamePlugin, RoomTypeName } from "@beaconsgg/admin-plugin";
+import type { GamePlugin } from "@beaconsgg/admin-plugin";
 import { gameSlugSchema } from "@beaconsgg/protocol-types";
 import { PLUGIN_PACKAGES } from "@/plugins";
+import type { RoomTypeLabels } from "./roomTypes";
 
 /** A plugin package, as `plugins.ts` lists it: its name, and everything it exports. */
 export interface PluginPackage {
@@ -73,9 +74,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  * The plugins' names for their games' room types, by game: a plugin that names none adds nothing. A
  * colour that is not six-digit hex is dropped with a warning, and the type gets a palette colour.
  */
-export function roomTypeLabelsOf(
-  plugins: readonly GamePlugin[],
-): ReadonlyMap<string, Readonly<Record<string, RoomTypeName>>> {
+export function roomTypeLabelsOf(plugins: readonly GamePlugin[]): RoomTypeLabels {
   return new Map(
     plugins.flatMap((plugin) => {
       if (!plugin.roomTypes) return [];

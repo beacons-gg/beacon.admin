@@ -223,6 +223,24 @@ export function Facts({
 }
 
 /**
+ * A value's JSON behind a disclosure. Written out only while open, since a value can run to many
+ * kilobytes and most are never opened.
+ */
+export function RawJson({ summary, value }: { summary: string; value: unknown }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="text-xs" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-muted-foreground">{summary}</summary>
+      {open ? (
+        <pre className="mt-1 max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
+          {JSON.stringify(value, null, 2)}
+        </pre>
+      ) : null}
+    </details>
+  );
+}
+
+/**
  * ON or OFF in mono capitals: the word beside a switch and in a summary of one, in the control
  * colour when on. Spreads span props (`aria-hidden` beside a switch that announces its own state).
  */

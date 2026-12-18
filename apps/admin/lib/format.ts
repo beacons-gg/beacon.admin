@@ -37,3 +37,31 @@ export function formatUptime(startedAt: string): string {
 export function avatarEmoji(avatar: string | undefined): string {
   return avatar?.startsWith("emoji:") ? avatar.slice("emoji:".length) : "";
 }
+
+/** The longest a structured value is shown inline before it is cut short. */
+const INLINE_MAX = 160;
+
+/**
+ * A value of unknown shape as one line of text: a string as it is, a number or a boolean as written, and
+ * anything else as its JSON cut to a readable length. Undefined for an absent value.
+ */
+export function inline(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  const json = JSON.stringify(value) ?? "";
+  return json.length > INLINE_MAX ? `${json.slice(0, INLINE_MAX - 1)}…` : json;
+}
+
+/** A `{ lat, lng }` as `lat, lng` to five places, or undefined for anything else. */
+export function formatLatLng(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { lat, lng } = value as { lat?: unknown; lng?: unknown };
+  if (typeof lat !== "number" || typeof lng !== "number") return undefined;
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+/** A Unix time in seconds, the clock a room's state is written in, in the operator's locale. */
+export function formatEpoch(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleString();
+}
